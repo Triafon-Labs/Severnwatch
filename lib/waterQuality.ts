@@ -62,7 +62,6 @@ export const SAMPLE_BAND_UI: Record<
   SampleBand,
   {
     label: string;
-    headline: string;
     color: string;
     onColor: string;
     description: string;
@@ -71,21 +70,18 @@ export const SAMPLE_BAND_UI: Record<
   // The same hues as TIER_COLOR in WaterQualityInfoContent.
   excellent: {
     label: "Excellent",
-    headline: "Excellent Sample",
     color: STATUS_COLORS.darkGreen,
     onColor: ON_STATUS_COLORS.darkGreen,
     description: "Under the Excellent limit",
   },
   good: {
     label: "Good",
-    headline: "Good Sample",
     color: STATUS_COLORS.lightGreen,
     onColor: ON_STATUS_COLORS.lightGreen,
     description: "Under the Good limit",
   },
   poor: {
     label: "Poor",
-    headline: "Poor Sample",
     color: STATUS_COLORS.red,
     onColor: ON_STATUS_COLORS.red,
     description: "Over the Good limit",

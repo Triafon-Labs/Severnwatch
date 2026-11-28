@@ -121,7 +121,6 @@ app/
 components/
   TopNavBar.tsx              App bar – share (text from lib/shareText.ts), settings, refresh, stale/offline banners
   SettingsModal.tsx          Bottom sheet – theme, links, conditions key, deep dive, version
-  DisclaimerDialog.tsx       First-run pop-up – must be accepted once per DISCLAIMER_VERSION (as in Paddlecheck)
   ConditionsKey.tsx          Legend for the status colours, map markers and chart bands
   GlanceCard.tsx             "At a Glance" – spilling now, rain, upstream flow (Bewdley), latest sample, 7-day spill strip, source alerts
   DataSources.tsx            How live each source is: SourceAlerts (home, problems only) + DataSourcesList (Settings → Info)
@@ -370,15 +369,14 @@ the record uses the gitignored `data/risk-history/` folder.
 
 Canonical names live in `lib/storageKeys.ts`.
 
-| Key                            | Value                                                      |
-| ------------------------------ | ---------------------------------------------------------- |
-| `themeMode`                    | `"light"` \| `"dark"` \| `"system"` (read/written by MUI)  |
-| `rainfallRange`                | `"forecast"` \| `"1h"` \| `"8h"` \| `"24h"` \| `"7d"`      |
-| `severnwatch_csoData`          | Last successful `/api/sewage` response                     |
-| `severnwatch_rainfallData`     | Last successful `/api/rainfall` response                   |
-| `severnwatch_waterQualityData` | Last successful `/api/water-quality` response              |
-| `sampleHistoryIndicator`       | `"eColi"` \| `"enterococci"`                               |
-| `disclaimerAccepted`           | `DISCLAIMER_VERSION` last accepted in the first-run pop-up |
+| Key                            | Value                                                     |
+| ------------------------------ | --------------------------------------------------------- |
+| `themeMode`                    | `"light"` \| `"dark"` \| `"system"` (read/written by MUI) |
+| `rainfallRange`                | `"forecast"` \| `"1h"` \| `"8h"` \| `"24h"` \| `"7d"`     |
+| `severnwatch_csoData`          | Last successful `/api/sewage` response                    |
+| `severnwatch_rainfallData`     | Last successful `/api/rainfall` response                  |
+| `severnwatch_waterQualityData` | Last successful `/api/water-quality` response             |
+| `sampleHistoryIndicator`       | `"eColi"` \| `"enterococci"`                              |
 
 ---
 
