@@ -124,7 +124,8 @@ components/
   ConditionsKey.tsx          Legend for the status colours, map markers and chart bands
   PollutionRiskCard.tsx      Headline pollution risk from spills, rainfall + latest sample, with any source alerts
   DataSources.tsx            How live each source is: SourceAlerts (home, problems only) + DataSourcesList (Settings → Info)
-  CsoListCard.tsx            "Sewage Overflows" – the network as a river diagram
+  CsoListCard.tsx            "Sewage Overflows" – state counts, the last 7 days' spill hours, the network as a river diagram
+  SpillWeekStrip.tsx         A bar a day of spill hours across the catchment (from /api/risk-history)
   RiverSchematic.tsx         Transit-map view of the catchment, stops in downstream order
   CsoOutfallRow.tsx          One outfall as a row under its stop – where its spill is, times, map link
   RainfallCard.tsx           Gauge stats, chart, change tiles
@@ -153,7 +154,7 @@ lib/
   pollutionRisk.ts      Derived high/raised/low risk from spill timing, rainfall + latest sample
   riskHistory.ts        Pure: the hourly snapshot of what the app said, and each day's rain and spills
   riskHistoryStore.ts   Server-only: one JSON file a month in Vercel Blob (or a local folder off Vercel)
-  useRiskHistory.ts     Client hook: fetches /api/risk-history once for the card
+  useRiskHistory.ts     Client hook: fetches /api/risk-history once, shared by Rain vs Water Quality and the spill strip
   sampleConditions.ts   Server-only: EA gauge rain and Bewdley flow in the 72 h before each sample (Hydrology API)
   riverFlow.ts          Server-only: Bewdley flow, recorded with each snapshot (not used by the risk)
   shareText.ts          What the share button sends – the risk, its reasons and the latest sample
