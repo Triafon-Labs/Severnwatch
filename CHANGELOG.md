@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file. See [commit
 
 ## [1.2.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v1.1.0...severnwatch-v1.2.0) (2026-11-28)
 
+> The switch from a High/Raised/Low pollution risk to facts only. It was a
+> breaking change to the app, released as a minor by mistake; 2.0.0 marks it.
+
 ### Features
 
 * facts at a glance, spill history and a clearer overflows card ([#20](https://github.com/Triafon-Labs/Severnwatch/issues/20)) ([26cadbf](https://github.com/Triafon-Labs/Severnwatch/commit/26cadbfac2a4a876dec13038ea99b28f0ea2109d))
