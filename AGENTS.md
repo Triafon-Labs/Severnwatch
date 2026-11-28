@@ -110,7 +110,8 @@ app/
     water-quality/      Uploaded SAS CSVs + the rain and flow before each, static; rebuilt on each upload
       upload/           POST: passcode-checked upload of one export (validates, stores, revalidates)
     risk-history/       Recorded spills by day, cached 3 h
-      record/           Records a snapshot and the day records once per clock hour to the Blob store; called by keep-alive
+      record/           Records a snapshot, the day records and each overflow's spills once per clock hour to the Blob store; called by keep-alive
+    spill-history/      Each overflow's recorded spills, cached 3 h; rebuilt by the recorder when a spill starts or stops
   upload/               The tester's upload page (from Settings → Info → For Testers; noindex)
   layout.tsx            Root layout – ThemeRegistry, data provider, safe-area frame
   page.tsx              Home page – the cards
@@ -127,7 +128,8 @@ components/
   CsoListCard.tsx            "Sewage Overflows" – state counts, the last 7 days' spill hours, the network as a river diagram
   SpillWeekStrip.tsx         A bar a day of spill hours across the catchment (from /api/risk-history)
   RiverSchematic.tsx         Transit-map view of the catchment, stops in downstream order
-  CsoOutfallRow.tsx          One outfall as a row under its stop – where its spill is, times, map link
+  CsoOutfallRow.tsx          One outfall as a row under its stop – where its spill is, times, map link, its recorded spills
+  SpillHistoryDialog.tsx     One overflow's recorded spills – a calendar of spill days and every spill listed
   RainfallCard.tsx           Gauge stats, chart, change tiles
   RainfallChart.tsx          Recharts intensity/daily/forecast views
   LatestSampleCard.tsx       Newest Grandstand Road sample – counts, tier, tester's note, conditions
@@ -155,6 +157,8 @@ lib/
   riskHistory.ts        Pure: the hourly snapshot of what the app said, and each day's rain and spills
   riskHistoryStore.ts   Server-only: one JSON file a month in Vercel Blob (or a local folder off Vercel)
   useRiskHistory.ts     Client hook: fetches /api/risk-history once, shared by Rain vs Water Quality and the spill strip
+  spillHistory.ts       Pure: each overflow's spills from the feed, merged across sightings; counts and per-day minutes
+  useSpillHistory.ts    Client hook: fetches /api/spill-history once, shared by every outfall row
   sampleConditions.ts   Server-only: EA gauge rain and Bewdley flow in the 72 h before each sample (Hydrology API)
   riverFlow.ts          Server-only: Bewdley flow, recorded with each snapshot (not used by the risk)
   shareText.ts          What the share button sends – the risk, its reasons and the latest sample
@@ -317,6 +321,14 @@ is safe only because this route is the one writer:
   recording rewrites the last three days and keeps the most seen
   (`mergeDayRecords`), because gauge readings arrive hours late and a spill's
   length is only known once it ends.
+
+- **`spills`** - each overflow's own spills by outfall id, start and end
+  (`lib/spillHistory.ts`). The feed only gives an overflow's latest spill,
+  but a finished one stays Recent for 48 h or more, so hourly sightings
+  miss none; sightings of the same spill are merged by overlap. A spill
+  still running carries `seenAt`, and stops counting there if recording
+  stops. Served by `/api/spill-history` for each outfall row's "5 spills in
+  the last 30 days" line and its calendar popup.
 
 `/api/risk-history` returns the recorded spills as one `RiskHistoryDay` per
 London day, reading the months back by name (never a list - that is a

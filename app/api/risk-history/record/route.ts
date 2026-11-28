@@ -15,6 +15,11 @@ import {
   writeMonth,
 } from "@/lib/riskHistoryStore";
 import { fetchBewdleyFlow } from "@/lib/riverFlow";
+import {
+  eventsFromCso,
+  mergeSpillEvents,
+  spillsDiffer,
+} from "@/lib/spillHistory";
 import { londonDayKey } from "@/lib/time";
 
 // Records what the app is saying right now, and the last few days' rain and
@@ -88,8 +93,17 @@ export async function GET(request: NextRequest) {
       stored.days,
       buildDayRecords(cso, rainfall, now)
     );
-    await writeMonth(month, JSON.stringify({ snapshots, days }));
+    // Each overflow's spills: the feed's latest for each, folded into what
+    // this month has seen. A spill running over a month boundary lands in
+    // both files and is merged back into one when read.
+    const spills = mergeSpillEvents(stored.spills, eventsFromCso(cso, now));
+    await writeMonth(month, JSON.stringify({ snapshots, days, spills }));
     lastRecordedHour = hour;
+    // The overflow popups want a spill as soon as it is seen to start or
+    // stop, not on the route's three-hour cycle.
+    if (spillsDiffer(stored.spills, spills)) {
+      revalidatePath("/api/spill-history");
+    }
     // The chart is drawn in days, so its route only needs rebuilding ahead
     // of its own three-hour cycle when a new day starts - which also makes
     // the card appear straight after the very first recording.
