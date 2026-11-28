@@ -19,8 +19,8 @@ export const APP_DESCRIPTION =
 // About, as in Paddlecheck. Bump DISCLAIMER_VERSION when the wording changes
 // materially, so everyone who accepted the old text is asked again.
 export const DISCLAIMER =
-  "Severnwatch is an unofficial guide. Its pollution risk is an estimate from spill reports, rainfall and volunteer samples, so it can't promise the water is clean. Please use your own judgement before going in or on the river.";
-export const DISCLAIMER_VERSION = "1";
+  "Severnwatch is an unofficial guide. It shows spill reports, rainfall, river flow and volunteer samples as they are published, so it can't promise the water is clean: outfalls without a monitor never show up, and monitors can be offline or wrong. Please use your own judgement before going in or on the river.";
+export const DISCLAIMER_VERSION = "2";
 
 export const LOCATION_NAME = "Worcester";
 export const LATITUDE = 52.2;
@@ -299,7 +299,7 @@ export const CATCHMENT_EXCLUDED_LOCALITIES = ["bromsgrove"];
 // Careys Brook join the Severn below Diglis weir; Stoulton, Madresfield,
 // Whiteacres, Cradley brooks drain elsewhere). The ones near Worcester
 // matter most: inside a reach circle, a spill on them would read as
-// discharging in Worcester and make the risk High.
+// discharging in Worcester.
 export const CATCHMENT_EXCLUDED_WATERCOURSES = [
   "BOW BROOK",
   "CROWLE BROOK",
@@ -370,6 +370,10 @@ export const API_ENDPOINTS = {
 export const OPEN_METEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 export const RAINFALL_FORECAST_HOURS = 48;
 
+// The River Severn's long-term mean flow at Bewdley, m3/s - what the At a
+// Glance card and the Rain vs Water Quality chart call "average".
+export const BEWDLEY_MEAN_FLOW_M3S = 62;
+
 // --- Severn Trent public storm overflow map (attribution link) ---
 export const SEVERN_TRENT_MAP_URL =
   "https://www.stwater.co.uk/in-my-area/storm-overflow-map/";
@@ -392,19 +396,6 @@ export const SAS_MAP_URL =
 // The one site the cards follow. An export that also covers other sites is
 // filtered down to this name.
 export const WATER_QUALITY_SITE_NAME = "Grandstand Road";
-
-// How a sample feeds the headline pollution risk. Testing is roughly
-// weekly, and a result is only known a day or so after the sample is taken,
-// so a sample is never "live" - these keep an old result from outweighing
-// what the spill feed says now.
-//
-// - A Poor sample (over the Good limit) counts as High Risk for this many
-//   London calendar days after sampling, then as Raised Risk until
-//   WATER_QUALITY_RELEVANT_DAYS.
-// - Excellent and Good samples never change the risk: one clean sample says
-//   nothing about a spill that started after it was taken.
-export const WATER_QUALITY_RECENT_DAYS = 2;
-export const WATER_QUALITY_RELEVANT_DAYS = 7;
 
 // Past this, the sample card says plainly that testing has gone quiet.
 export const WATER_QUALITY_STALE_DAYS = 14;

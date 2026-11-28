@@ -99,8 +99,7 @@ const LatestSampleCard: React.FC = () => {
               {/* Same shape as Paddlecheck's weather warnings and Who Can
                   Paddle verdict: the band arrives as an accent stripe on a
                   tonal panel rather than as a fill, so the card doesn't put a
-                  second full-width colour slab under the pollution risk
-                  headline. The icon sits on a disc of the band colour, since
+                  full-width colour slab on the page. The icon sits on a disc of the band colour, since
                   the light green and yellow hues are too pale to read as a
                   bare glyph on a light surface. */}
               <Box

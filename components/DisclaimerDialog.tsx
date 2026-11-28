@@ -77,7 +77,7 @@ export default function DisclaimerDialog() {
       slotProps={{
         backdrop: {
           sx: {
-            // Dark and blurred enough that the risk level can't be read
+            // Dark and blurred enough that the readings can't be taken
             // behind it.
             backgroundColor: "rgba(0, 0, 0, 0.7)",
             backdropFilter: "blur(8px)",

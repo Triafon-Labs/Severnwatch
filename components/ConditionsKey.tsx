@@ -11,18 +11,8 @@ import ThunderstormIcon from "@mui/icons-material/Thunderstorm";
 import { CsoState } from "@/types";
 import { CSO_STATE_UI, CSO_STATE_ORDER } from "@/lib/csoStatus";
 import { ON_STATUS_COLORS, STATUS_COLORS } from "@/lib/statusColors";
-import {
-  SEWAGE_RECENT_SPILL_BASE_HOURS,
-  WATER_QUALITY_RECENT_DAYS,
-  WATER_QUALITY_RELEVANT_DAYS,
-} from "@/lib/config";
+import { SEWAGE_RECENT_SPILL_BASE_HOURS } from "@/lib/config";
 import { MAX_PLUME_TRAVEL_HOURS } from "@/lib/catchment";
-import {
-  PollutionRiskLevel,
-  RAIN_RISK_TOTAL_MM,
-  RAIN_RISK_WINDOW_HOURS,
-  RISK_LEVEL_UI,
-} from "@/lib/pollutionRisk";
 import { HOURLY_HEAVY_MM, HOURLY_MODERATE_MM } from "@/lib/rainfallAnalysis";
 import { SERIES_COLORS } from "@/lib/chartColors";
 import { useResolvedColorScheme } from "@/lib/ThemeContext";
@@ -46,15 +36,6 @@ const STATE_DESCRIPTIONS: Record<CsoState, string> = {
   "Not discharging":
     "No spill now, and none still on its way down to Worcester.",
 };
-
-// What each of the headline card's levels means (see lib/pollutionRisk.ts).
-const RISK_DESCRIPTIONS: Record<PollutionRiskLevel, string> = {
-  high: `A monitored outfall in Worcester (Bevere to Diglis) is discharging now, or a Poor sample (over the Good limit) was taken in the last ${WATER_QUALITY_RECENT_DAYS} days.`,
-  raised: `Water from a spill upstream is estimated to be passing Worcester or on its way down, a spill passed in the last ${SEWAGE_RECENT_SPILL_BASE_HOURS} hours, ${RAIN_RISK_TOTAL_MM} mm or more of rain has fallen or is forecast over ${RAIN_RISK_WINDOW_HOURS} hours (or a heavy burst of ${HOURLY_HEAVY_MM} mm/hr), or a Poor sample was taken in the last ${WATER_QUALITY_RELEVANT_DAYS} days.`,
-  low: "No monitored spills expected to affect Worcester, no heavy rain and no recent Poor sample. Not a guarantee the water is clean: unmonitored or offline outfalls can't report a spill.",
-};
-
-const RISK_ORDER: PollutionRiskLevel[] = ["high", "raised", "low"];
 
 const SectionHeading: React.FC<{
   children: React.ReactNode;
@@ -171,17 +152,7 @@ const ConditionsKey: React.FC = () => {
 
   return (
     <>
-      <SectionHeading first>Pollution Risk</SectionHeading>
-      {RISK_ORDER.map((level) => (
-        <KeyRow
-          key={level}
-          lead={<MapDot color={RISK_LEVEL_UI[level].color} />}
-          label={RISK_LEVEL_UI[level].label}
-          description={RISK_DESCRIPTIONS[level]}
-        />
-      ))}
-
-      <SectionHeading>Spill Status</SectionHeading>
+      <SectionHeading first>Spill Status</SectionHeading>
       {CSO_STATE_ORDER.map((state) => {
         const ui = CSO_STATE_UI[state];
         const Icon = STATE_ICONS[state];

@@ -2,8 +2,8 @@ import { CsoResponse, SpillEvent } from "@/types";
 import { londonDayKey } from "@/lib/time";
 
 // Each overflow's own spills, as recorded hour by hour from the feed. Pure,
-// so the recorder, the route and the card share it; the store is the risk
-// history's (lib/riskHistoryStore.ts), a `spills` field in each month file.
+// so the recorder, the route and the card share it; the store is the
+// risk history's (lib/riskHistoryStore.ts), a `spills` field in each month file.
 //
 // Severn Trent's feed only ever gives an outfall's latest spill, with its
 // start and (once over) its end. A finished spill stays in the feed as

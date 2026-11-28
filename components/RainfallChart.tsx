@@ -349,7 +349,7 @@ const RainfallChart: React.FC<Props> = ({ gauges, forecast }) => {
     <Stack spacing={1}>
       <Stack spacing={1}>
         {/* No "As of" here: how far behind the gauges are is the Rain dot
-            in the liveness row under Pollution Risk, and a gauge that has
+            under Data Sources in Settings → Info, and a gauge that has
             fallen behind the others says so on its own row above. */}
         <Typography variant="caption" color="text.secondary">
           {caption}

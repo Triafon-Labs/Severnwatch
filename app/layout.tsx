@@ -91,7 +91,7 @@ export default function RootLayout({
         />
         {/* Marks a first-time visitor before the body paints, so globals.css
             can blur the app until DisclaimerDialog opens over it after
-            hydration. Without this the risk level would be readable for a
+            hydration. Without this the readings would be visible for a
             moment first. Storage that throws counts as not accepted. */}
         <script
           dangerouslySetInnerHTML={{

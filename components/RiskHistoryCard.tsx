@@ -1,5 +1,6 @@
 "use client";
 
+import { BEWDLEY_MEAN_FLOW_M3S } from "@/lib/config";
 import { useMemo, useState } from "react";
 import {
   Box,
@@ -111,9 +112,8 @@ interface MeasureUi {
 }
 
 const WET_SPELL_MM = 10;
-// Bewdley's long-term mean flow, m3/s (see plumeTravelHours in
-// lib/config.ts): above it, the river is running higher than usual.
-const MEAN_FLOW_M3S = 62;
+// Above Bewdley's long-term mean flow, the river is running higher than usual.
+const MEAN_FLOW_M3S = BEWDLEY_MEAN_FLOW_M3S;
 
 const MEASURE_UI: Record<Measure, MeasureUi> = {
   rain: {

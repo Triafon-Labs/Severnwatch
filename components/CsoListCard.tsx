@@ -17,7 +17,6 @@ import RiverSchematic, {
   RiverSchematicSkeleton,
 } from "@/components/RiverSchematic";
 import { springTransition } from "@/lib/m3-palette";
-import SpillWeekStrip from "@/components/SpillWeekStrip";
 import { CSO_STATE_ORDER, CSO_STATE_UI, statusChipSx } from "@/lib/csoStatus";
 import { CsoOutfall, CsoState } from "@/types";
 
@@ -25,9 +24,8 @@ import { CsoOutfall, CsoState } from "@/types";
 // while the skeleton stands in for it.
 const SUMMARY_HEIGHT = 24;
 
-// The network at a glance, counted in the stops' own chip words - a key to
-// the diagram rather than a second reading of the risk, which the Pollution
-// Risk card gives (and counts differently, by where a spill's water is).
+// The network counted in the stops' own chip words - a key to the diagram
+// below it.
 // Clear monitors only get a chip when nothing else is happening: "45 Clear"
 // beside a discharge is reassurance the reader didn't ask for.
 const OutfallSummary: React.FC<{ outfalls: CsoOutfall[] }> = ({ outfalls }) => {
@@ -130,7 +128,6 @@ const CsoListCard: React.FC = () => {
               {outfalls.length > 0 && (
                 <>
                   <OutfallSummary outfalls={outfalls} />
-                  <SpillWeekStrip />
                   <RiverSchematic outfalls={outfalls} />
                 </>
               )}

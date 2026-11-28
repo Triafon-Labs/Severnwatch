@@ -1,8 +1,8 @@
 import { BacteriaCount, WaterQualitySample } from "@/types";
 import { ON_STATUS_COLORS, STATUS_COLORS } from "@/lib/statusColors";
 
-// How the citizen science counts are read, in one place for the sample card,
-// the history chart and the headline pollution risk.
+// How the citizen science counts are read, in one place for the sample
+// cards, the history charts and the At a Glance card.
 //
 // A bathing water classification is a statistic over a season of samples
 // (see WaterQualityInfoContent), so no single sample "is" a classification.

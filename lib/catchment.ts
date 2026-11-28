@@ -131,9 +131,8 @@ export const plumeTravelRangeFor = (
 
 // How many hours after it stops a spill stays Recent: its latest travel
 // time to the reach plus the 48 h tail (see SEWAGE_RECENT_SPILL_BASE_HOURS).
-// Shared by the sewage route (which marks outfalls Recent) and the risk
-// (which stops counting them), so the list and the headline retire a spill
-// at the same moment.
+// Used by the sewage route, which marks outfalls Recent, and the Conditions
+// Key, which quotes the longest.
 export const recentCutoffHours = (
   waypoint: CatchmentWaypoint,
   distanceKm: number

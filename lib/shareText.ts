@@ -1,60 +1,17 @@
 import { CsoResponse, RainfallResponse, WaterQualityResponse } from "@/types";
-import { APP_NAME } from "@/lib/config";
-import {
-  PollutionRiskFactor,
-  PollutionRiskLevel,
-  RISK_LEVEL_UI,
-  derivePollutionRisk,
-  formatSpillTime,
-} from "@/lib/pollutionRisk";
-import {
-  SAMPLE_BAND_UI,
-  SampleBand,
-  bandForSample,
-  sampleTimeMs,
-} from "@/lib/waterQuality";
+import { APP_NAME, BEWDLEY_MEAN_FLOW_M3S } from "@/lib/config";
+import { glanceFacts, plural } from "@/lib/glance";
+import { SAMPLE_BAND_UI, SampleBand } from "@/lib/waterQuality";
 import { formatDaysAgo, formatLondonDate, londonDaysAgo } from "@/lib/time";
 
-// What the share button sends: the Pollution Risk card's level and reasons,
-// then the latest sample, written as sentences so it reads as a message
-// rather than a list of tile captions. Nothing louder than the card itself:
-// a coloured dot (the scale strip's hue), never a siren.
-
-const RISK_DOT: Record<PollutionRiskLevel, string> = {
-  high: "🔴",
-  raised: "🟠",
-  low: "🟢",
-};
+// What the share button sends: the At a Glance card's facts as sentences, so
+// it reads as a message rather than a list of tile captions. No verdict -
+// the card doesn't give one either (see lib/glance.ts).
 
 const SAMPLE_DOT: Record<SampleBand, string> = {
   excellent: "🟢",
   good: "🟢",
   poor: "🔴",
-};
-
-const lcFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
-
-// One factor tile as a sentence. The sample factor is left out: the sample
-// gets its own line below, whatever its band.
-const factorLine = (f: PollutionRiskFactor): string | null => {
-  // "4 spills (13h in total)" / "1 spill (40 min)" - how long they ran.
-  const count = f.spillMinutes
-    ? `${f.value} (${formatSpillTime(f.spillMinutes)}${f.value === "1 spill" ? "" : " in total"})`
-    : f.value;
-  switch (f.key) {
-    case "here":
-      return `🚰 ${count} discharging in Worcester right now`;
-    case "recent":
-      return `🌊 ${count} recently, which may still affect Worcester`;
-    case "offline":
-      return `❔ ${f.value} offline in Worcester, so spills there can't be seen`;
-    case "rain":
-      return f.value === "Heavy"
-        ? `🌧️ Heavy rain ${lcFirst(f.detail ?? "")}`.trim()
-        : `🌧️ ${f.value} of rain, ${lcFirst(f.detail ?? "")}`;
-    case "sample":
-      return null;
-  }
 };
 
 export const buildShareText = (
@@ -63,43 +20,48 @@ export const buildShareText = (
   waterQuality: WaterQualityResponse | null,
   now: number = Date.now()
 ): string => {
+  const facts = glanceFacts(cso, rainfall, waterQuality);
   const lines: string[] = [];
 
   if (cso) {
-    const risk = derivePollutionRisk(cso, rainfall, waterQuality, now);
-    const ui = RISK_LEVEL_UI[risk.level];
-    lines.push(
-      `${RISK_DOT[risk.level]} *River Severn at Worcester: ${ui.label}*`
-    );
-    const reasons = risk.factors
-      .map(factorLine)
-      .filter((l): l is string => !!l);
-    if (reasons.length > 0) {
-      lines.push(...reasons);
+    const { spillingInWorcester: here, spillingUpstream: up } = facts;
+    if (here + up === 0) {
+      lines.push("✅ No sewage overflows discharging right now");
+    } else if (here > 0) {
+      lines.push(
+        `🚰 ${plural(here, "overflow")} discharging in Worcester right now` +
+          (up > 0 ? `, and ${up} upstream` : "")
+      );
+    } else {
+      lines.push(`🚰 ${plural(up, "overflow")} discharging upstream right now`);
     }
-    // Said even beside an offline monitor: it's still what the data shows.
-    if (risk.level === "low") {
-      lines.splice(
-        1,
-        0,
-        "No sewage spills reaching Worcester and no heavy rain"
+    if (facts.offlineInWorcester > 0) {
+      lines.push(
+        `❔ ${plural(facts.offlineInWorcester, "Worcester monitor")} offline, so spills there can't be seen`
       );
     }
   }
 
-  const latest = waterQuality?.samples[waterQuality.samples.length - 1];
-  const band = latest ? bandForSample(latest) : null;
-  if (latest && band) {
-    const ms = sampleTimeMs(latest);
-    const when = `${formatLondonDate(ms)}, ${formatDaysAgo(londonDaysAgo(ms, now))}`;
-    if (lines.length > 0) lines.push("");
+  if (facts.rain24hMm !== null) {
+    lines.push(`🌧️ ${facts.rain24hMm} mm of rain in the last 24 hours`);
+  }
+
+  if (facts.flowBewdley) {
+    const flow = facts.flowBewdley.valueM3s;
     lines.push(
-      `${SAMPLE_DOT[band]} Latest water sample: ${SAMPLE_BAND_UI[band].label} (${when})`
+      `🌊 River at Bewdley: ${Math.round(flow)} m³/s, ${flow >= BEWDLEY_MEAN_FLOW_M3S ? "above" : "below"} its average`
+    );
+  }
+
+  if (facts.sampleBand && facts.sampleMs !== null) {
+    const when = `${formatLondonDate(facts.sampleMs)}, ${formatDaysAgo(londonDaysAgo(facts.sampleMs, now))}`;
+    lines.push(
+      `${SAMPLE_DOT[facts.sampleBand]} Latest water sample: ${SAMPLE_BAND_UI[facts.sampleBand].label} (${when})`
     );
   }
 
   if (lines.length === 0) {
     return `Check current River Severn conditions at Worcester on ${APP_NAME}.`;
   }
-  return lines.join("\n");
+  return ["*River Severn at Worcester*", ...lines].join("\n");
 };

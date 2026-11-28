@@ -4,60 +4,14 @@ import {
   RainfallResponse,
   RiskHistoryDay,
   RiskHistoryMonth,
-  RiskSnapshot,
-  WaterQualityResponse,
 } from "@/types";
-import {
-  RAIN_RISK_WINDOW_HOURS,
-  derivePollutionRisk,
-} from "@/lib/pollutionRisk";
-import { HOUR_MS, sumRecentMm } from "@/lib/rainfallAnalysis";
+import { HOUR_MS } from "@/lib/rainfallAnalysis";
 import { londonDayKey } from "@/lib/time";
 
-// The app's own history: what it said hour by hour (snapshots), and each
-// day's measured rain and spills (day records), so both can be held against
-// the water samples later. Pure: the store is lib/riskHistoryStore.ts and
+// The app's own history: each day's measured rain and spills (day records),
+// and each overflow's spills (lib/spillHistory.ts), so both can be held
+// against the water samples. Pure: the store is lib/riskHistoryStore.ts and
 // the routes are app/api/risk-history.
-
-// One snapshot from the same three responses the cards are drawn from, so
-// it records what a visitor saw at that moment, not a second opinion.
-export const buildSnapshot = (
-  cso: CsoResponse,
-  rainfall: RainfallResponse | null,
-  waterQuality: WaterQualityResponse | null,
-  flowBewdley: number | null,
-  now: number
-): RiskSnapshot => {
-  const shown = derivePollutionRisk(cso, rainfall, waterQuality, now);
-  const model = derivePollutionRisk(cso, rainfall, null, now);
-  const factor = (key: string) => model.factors.find((f) => f.key === key);
-  const here = factor("here");
-  const recent = factor("recent");
-
-  const wettest = rainfall
-    ? Math.max(
-        0,
-        ...rainfall.gauges.map((gauge) =>
-          sumRecentMm(gauge, RAIN_RISK_WINDOW_HOURS * HOUR_MS, 0, now)
-        )
-      )
-    : null;
-
-  return {
-    at: new Date(now).toISOString(),
-    level: shown.level,
-    modelLevel: model.level,
-    spillsInReach: here?.count ?? 0,
-    recentSpills: recent?.count ?? 0,
-    spillMinutes: Math.round(
-      (here?.spillMinutes ?? 0) + (recent?.spillMinutes ?? 0)
-    ),
-    offlineInReach: factor("offline")?.count ?? 0,
-    rainRisk: Boolean(factor("rain")),
-    rainMm6h: wettest === null ? null : Math.round(wettest * 10) / 10,
-    flowBewdley,
-  };
-};
 
 // The hour a snapshot belongs to, "2026-11-16T15" - one is kept per hour.
 export const hourKey = (iso: string): string => iso.slice(0, 13);

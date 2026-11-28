@@ -1,9 +1,8 @@
 import { revalidatePath } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
-import { CsoResponse, RainfallResponse, WaterQualityResponse } from "@/types";
+import { CsoResponse, RainfallResponse, RiskSnapshot } from "@/types";
 import {
   buildDayRecords,
-  buildSnapshot,
   hourKey,
   mergeDayRecords,
   parseMonth,
@@ -14,16 +13,14 @@ import {
   readMonth,
   writeMonth,
 } from "@/lib/riskHistoryStore";
-import { fetchBewdleyFlow } from "@/lib/riverFlow";
 import {
   eventsFromCso,
   mergeSpillEvents,
   spillsDiffer,
 } from "@/lib/spillHistory";
-import { londonDayKey } from "@/lib/time";
 
-// Records what the app is saying right now, and the last few days' rain and
-// spills as they now stand, at most once an hour.
+// Records the last few days' rain and spills, and each overflow's spills,
+// as they now stand, at most once an hour.
 //
 // Called by the keep-alive workflow every 15 minutes
 // (.github/workflows/keep-alive.yml). Four chances an hour because GitHub
@@ -31,7 +28,7 @@ import { londonDayKey } from "@/lib/time";
 // records, the rest find that hour taken and do nothing.
 //
 // Open to anyone, deliberately - there is nothing to protect. It takes no
-// input: the snapshot is built from this app's own responses, so a caller
+// input: the record is built from this app's own responses, so a caller
 // can't put anything into the history, only prompt a recording that was due
 // anyway.
 //
@@ -75,18 +72,14 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ recorded: false, reason: "already-recorded" });
     }
 
-    // Spills are the one source a snapshot can't do without; the others
-    // degrade to null, as they do on the card.
-    const [cso, rainfall, waterQuality, flow] = await Promise.all([
+    // Spills are the one source a recording can't do without; without the
+    // rain, the days keep the rain they already had.
+    const [cso, rainfall] = await Promise.all([
       getOwn<CsoResponse>(request, "/api/sewage"),
       getOwn<RainfallResponse>(request, "/api/rainfall").catch(() => null),
-      getOwn<WaterQualityResponse>(request, "/api/water-quality").catch(
-        () => null
-      ),
-      fetchBewdleyFlow(),
     ]);
 
-    const snapshot = buildSnapshot(cso, rainfall, waterQuality, flow, now);
+    const snapshot: RiskSnapshot = { at: new Date(now).toISOString() };
     snapshots.push(snapshot);
     // The last few days' rain and spills, filled in a little further.
     const days = mergeDayRecords(
@@ -104,10 +97,11 @@ export async function GET(request: NextRequest) {
     if (spillsDiffer(stored.spills, spills)) {
       revalidatePath("/api/spill-history");
     }
-    // The chart is drawn in days, so its route only needs rebuilding ahead
-    // of its own three-hour cycle when a new day starts - which also makes
-    // the card appear straight after the very first recording.
-    if (!last || londonDayKey(Date.parse(last.at)) !== londonDayKey(now)) {
+    // The At a Glance strip shows today's spill hours, so the days route
+    // is rebuilt whenever a recording moves them, not on its three-hour
+    // cycle - which also makes the strip and the chart appear straight
+    // after the very first recording.
+    if (JSON.stringify(stored.days) !== JSON.stringify(days)) {
       revalidatePath("/api/risk-history");
     }
     return NextResponse.json({ recorded: true, snapshot });

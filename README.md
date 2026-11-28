@@ -1,21 +1,21 @@
 # Severnwatch
 
-A water quality dashboard for the River Severn at Worcester, UK. It shows a pollution risk rating built from live sewage overflow (CSO) spill reports, rainfall upstream and weekly citizen science water samples.
+A water quality dashboard for the River Severn at Worcester, UK. It shows live sewage overflow (CSO) spill reports, rainfall upstream, river flow and weekly citizen science water samples, as published, without turning them into a verdict.
 
 Sibling project to [Paddlecheck](https://github.com/Triafon-Labs/Paddlecheck), the Worcester Canoe Club paddling conditions app. The two share a tech stack, design and release setup, but they're separate apps.
 
 > **Note:** This is primarily a hobby project, vibe coded for fun. Expect rough edges, and feel free to use it as inspiration for your own projects.
 
-> **Safety:** Severnwatch is an unofficial guide. Its pollution risk is an estimate from spill reports, rainfall and volunteer samples, so it can't tell you the water is clean. Outfalls without a monitor never show up, and monitors can be offline or wrong. Use your own judgement before going in or on the river.
+> **Safety:** Severnwatch is an unofficial guide. It shows spill reports, rainfall, river flow and volunteer samples as they are published, so it can't tell you the water is clean. Outfalls without a monitor never show up, and monitors can be offline or wrong. Use your own judgement before going in or on the river.
 
 ## Features
 
-- **Pollution risk**: High, Raised or Low, with the reasons behind it
+- **At a glance**: overflows spilling now (in Worcester and upstream), the last 24 hours' rain, the river's flow at Bewdley, the latest sample's grade, and spill hours for each of the last 7 days
 - **Sewage overflows**: every monitored outfall on the Severn from Bewdley down to Worcester, and on the Stour and Salwarpe, drawn as a river diagram, with which are spilling now, which spilled recently and which monitors are offline
 - **Rainfall**: three Environment Agency gauges upstream, the last 7 days, plus a 48-hour forecast
 - **Latest sample and sample history**: E. coli and Enterococci from the Surfers Against Sewage (SAS) volunteers at Grandstand Road, graded against the inland bathing water limits
 - **Rain vs Water Quality**: each sample plotted against the rain, spills or river flow in the days before it
-- **Share** a text summary of the current risk
+- **Share** a text summary of the same facts
 - **PWA**: installable on a phone's home screen, and opens offline with the last data it fetched
 - **Light/dark/system theme**
 
@@ -28,19 +28,14 @@ The browser only talks to the app's own API routes. Each route fetches its sourc
 | CSO spill status             | Severn Trent Water's public storm overflow feed (ArcGIS)                                                                     | No         |
 | Outfall place names          | [Nominatim](https://nominatim.org/) (OpenStreetMap), cached for 30 days                                                      | No         |
 | Rainfall                     | [Environment Agency flood-monitoring API](https://environment.data.gov.uk/flood-monitoring/doc/rainfall), 15-minute readings | No         |
+| River flow                   | Environment Agency flood-monitoring API, Bewdley flow gauge (there's none in Worcester)                                      | No         |
 | Rainfall forecast            | [Open-Meteo](https://open-meteo.com/), one point for Worcester                                                               | No         |
 | Rain and flow before samples | [Environment Agency Hydrology API](https://environment.data.gov.uk/hydrology/doc/reference), rain gauges and Bewdley flow    | No         |
 | Water samples                | SAS's Water Quality Surveys CSV export, uploaded by hand each week (SAS has no API)                                          | No         |
 
-The risk rating:
-
-- **High**: a monitored outfall in Worcester (Bevere to Diglis) is discharging now, or a Poor sample was taken in the last 2 days.
-- **Raised**: water from a spill upstream is estimated to be passing Worcester or still on its way (at about 0.7 km/h), a spill stopped in the last 48 hours, 5 mm or more of rain has fallen or is forecast over 6 hours (or 4 mm/hr in a burst), or a Poor sample was taken in the last 7 days.
-- **Low**: none of the above.
-
 If one source fails, the others still load, and the browser falls back to its own last copy of the one that failed.
 
-There's no database. The exceptions are the uploaded sample CSVs and the app's own hourly record of spills and rainfall (used by the Rain vs Water Quality card), both kept in a private [Vercel Blob](https://vercel.com/docs/vercel-blob) store.
+There's no database. The exceptions are the uploaded sample CSVs and the app's own hourly record of spills and rainfall (used by the spill strip, each overflow's spill history and the Rain vs Water Quality card), both kept in a private [Vercel Blob](https://vercel.com/docs/vercel-blob) store.
 
 ## Tech Stack
 
@@ -93,7 +88,7 @@ Each week a tester downloads the SAS export and uploads it at `/upload` (also li
 
 Severnwatch is built for one place and isn't designed to be adapted. Everything location-specific is in `lib/config.ts`: the river's waypoints and branches that decide which outfalls count, the rain gauges, the SAS sampling site and the travel-time model. Moving it to another river means redoing all of that by hand. The spill feed is Severn Trent's alone; other water companies publish theirs separately, in different formats. Forks are welcome, but you'd be on your own.
 
-[`AGENTS.md`](AGENTS.md) is the full technical reference: how data flows, how the risk and spill record work, and the design system rules. It's written for AI coding assistants, but reads fine for people too.
+[`AGENTS.md`](AGENTS.md) is the full technical reference: how data flows, how the spill record works, and the design system rules. It's written for AI coding assistants, but reads fine for people too.
 
 ## Hosting
 
