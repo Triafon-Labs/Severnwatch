@@ -316,7 +316,8 @@ was shown. It writes to one private Blob file per month, `risk-history/2026-11.j
 is safe only because this route is the one writer:
 
 - **`snapshots`** - one `RiskSnapshot` per hour, now just its time `at`: it
-  marks the hour as recorded, and the first one dates the spill history.
+  marks the hour as recorded. `spillsSince` dates the spill history, which
+  begins later than the snapshots and days.
   Months recorded before also carry the old verdict fields, unread.
 - **`days`** - a `DayRecord` per London day: mean gauge rain, hours of
   spilling summed across the catchment, and how many overflows spilled. Each

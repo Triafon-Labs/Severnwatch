@@ -126,6 +126,9 @@ export const parseMonth = (text: string | null): RiskHistoryMonth => {
       days: parsed.days && typeof parsed.days === "object" ? parsed.days : {},
       spills:
         parsed.spills && typeof parsed.spills === "object" ? parsed.spills : {},
+      ...(typeof parsed.spillsSince === "string" && {
+        spillsSince: parsed.spillsSince,
+      }),
     };
   } catch {
     return empty;

@@ -90,7 +90,11 @@ export async function GET(request: NextRequest) {
     // this month has seen. A spill running over a month boundary lands in
     // both files and is merged back into one when read.
     const spills = mergeSpillEvents(stored.spills, eventsFromCso(cso, now));
-    await writeMonth(month, JSON.stringify({ snapshots, days, spills }));
+    const spillsSince = stored.spillsSince ?? snapshot.at;
+    await writeMonth(
+      month,
+      JSON.stringify({ snapshots, days, spills, spillsSince })
+    );
     lastRecordedHour = hour;
     // The overflow popups want a spill as soon as it is seen to start or
     // stop, not on the route's three-hour cycle.

@@ -146,9 +146,9 @@ export type UploadResponse =
 
 // When the recorder ran, one per clock hour. It used to hold the High/Raised/
 // Low risk the app showed, and the readings behind it; that verdict is gone
-// (lib/glance.ts), so only the time is kept - it marks the hour as recorded,
-// and the first one dates the spill history ("since 3 Oct"). Months
-// recorded before still carry the old fields, which nothing reads.
+// (lib/glance.ts), so only the time is kept, which marks the hour as
+// recorded. Months recorded before still carry the old fields, which
+// nothing reads.
 export interface RiskSnapshot {
   at: string; // ISO
 }
@@ -181,6 +181,11 @@ export interface RiskHistoryMonth {
   // Each overflow's spills seen this month, by outfall id, oldest first.
   // Absent from months recorded before it existed.
   spills: Record<string, SpillEvent[]>;
+  // When this month's file first recorded spills. Snapshots and days go
+  // back further than spill recording does, so the spill history dates
+  // itself by this rather than by the first snapshot - otherwise every
+  // overflow would read "0 spills" for months nothing was recorded.
+  spillsSince?: string;
 }
 
 // /api/spill-history: every overflow's recorded spills.

@@ -28,14 +28,15 @@ export async function GET() {
   let since: string | null = null;
   try {
     if (historyAvailable()) {
-      // Newest month backwards, stopping at the first empty month - the
-      // months before recording began.
+      // Newest month backwards, stopping at the first month that recorded
+      // no spills - the months before spill recording began, which can
+      // still hold snapshots and days from before it existed.
       let key = monthKey(Date.now());
       for (let i = 0; i < MAX_MONTHS; i++) {
         const month = parseMonth(await readMonth(key));
-        if (month.snapshots.length === 0 && i > 0) break;
+        if (!month.spillsSince) break;
         outfalls = mergeSpillEvents(month.spills, outfalls);
-        if (month.snapshots.length > 0) since = month.snapshots[0].at;
+        since = month.spillsSince;
         key = previousMonthKey(key);
       }
     }
