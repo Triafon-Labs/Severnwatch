@@ -153,20 +153,20 @@ const GlanceCard: React.FC = () => {
                 />
                 <StatTile
                   icon={<StraightenIcon />}
-                  label="Bewdley Flow"
+                  label="Upstream Flow"
                   value={
                     flow ? `${Math.round(flow.valueM3s)} m³/s` : "No reading"
                   }
                   detail={
                     flow && flowAt !== null
                       ? [
-                          `${flow.valueM3s >= BEWDLEY_MEAN_FLOW_M3S ? "Above" : "Below"} average (${BEWDLEY_MEAN_FLOW_M3S})`,
+                          `At Bewdley, ${flow.valueM3s >= BEWDLEY_MEAN_FLOW_M3S ? "above" : "below"} average (${BEWDLEY_MEAN_FLOW_M3S})`,
                           now - flowAt > FLOW_STALE_MS &&
                             `at ${getLondonHHMM(new Date(flowAt))}`,
                         ]
                           .filter(Boolean)
                           .join(", ")
-                      : "Nearest flow gauge"
+                      : "At Bewdley"
                   }
                 />
                 <StatTile

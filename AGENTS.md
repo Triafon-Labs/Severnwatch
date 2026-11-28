@@ -123,7 +123,7 @@ components/
   SettingsModal.tsx          Bottom sheet – theme, links, conditions key, deep dive, version
   DisclaimerDialog.tsx       First-run pop-up – must be accepted once per DISCLAIMER_VERSION (as in Paddlecheck)
   ConditionsKey.tsx          Legend for the status colours, map markers and chart bands
-  GlanceCard.tsx             "At a Glance" – spilling now, rain, Bewdley flow, latest sample, 7-day spill strip, source alerts
+  GlanceCard.tsx             "At a Glance" – spilling now, rain, upstream flow (Bewdley), latest sample, 7-day spill strip, source alerts
   DataSources.tsx            How live each source is: SourceAlerts (home, problems only) + DataSourcesList (Settings → Info)
   CsoListCard.tsx            "Sewage Overflows" – state counts above the network as a river diagram
   SpillWeekStrip.tsx         A bar a day of spill hours across the catchment (from /api/risk-history)

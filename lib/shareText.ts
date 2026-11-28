@@ -49,7 +49,7 @@ export const buildShareText = (
   if (facts.flowBewdley) {
     const flow = facts.flowBewdley.valueM3s;
     lines.push(
-      `🌊 River at Bewdley: ${Math.round(flow)} m³/s, ${flow >= BEWDLEY_MEAN_FLOW_M3S ? "above" : "below"} its average`
+      `🌊 Upstream flow at Bewdley: ${Math.round(flow)} m³/s, ${flow >= BEWDLEY_MEAN_FLOW_M3S ? "above" : "below"} its average`
     );
   }
 
