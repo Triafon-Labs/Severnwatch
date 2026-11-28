@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.2.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v1.1.0...severnwatch-v1.2.0) (2026-11-28)
+
+### Features
+
+* facts at a glance, spill history and a clearer overflows card ([#20](https://github.com/Triafon-Labs/Severnwatch/issues/20)) ([26cadbf](https://github.com/Triafon-Labs/Severnwatch/commit/26cadbfac2a4a876dec13038ea99b28f0ea2109d))
+
+### Documentation
+
+* tell agents to squash merge pull requests into main ([#19](https://github.com/Triafon-Labs/Severnwatch/issues/19)) ([07cc4ed](https://github.com/Triafon-Labs/Severnwatch/commit/07cc4ed860b7d0157295d94e0a96207eec9196df))
+
 ## [1.1.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v1.0.1...severnwatch-v1.1.0) (2026-11-22)
 
 ### Features
