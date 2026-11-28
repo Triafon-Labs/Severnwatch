@@ -35,6 +35,11 @@ export const buildShareText = (
     } else {
       lines.push(`🚰 ${plural(up, "overflow")} discharging upstream right now`);
     }
+    if (facts.spilled48h > 0) {
+      lines.push(
+        `🕑 ${plural(facts.spilled48h, "overflow")} spilled in the last 48 hours`
+      );
+    }
     if (facts.offlineInWorcester > 0) {
       lines.push(
         `❔ ${plural(facts.offlineInWorcester, "Worcester monitor")} offline, so spills there can't be seen`

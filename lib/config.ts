@@ -33,22 +33,18 @@ export const LONGITUDE = -2.2;
 export const SEWAGE_API_URL =
   "https://services1.arcgis.com/NO7lTIlnxRMMG9Gw/arcgis/rest/services/Severn_Trent_Water_Storm_Overflow_Activity/FeatureServer/0/query";
 
-// How long a spill stays "recent" *after its water has reached the reach* -
-// the tail on top of each outfall's latest travel time (see
-// recentCutoffHours in lib/catchment.ts), not the whole window. A spill at
-// Bewdley is therefore surfaced far longer than one at Diglis, because its
-// water arrives far later. Counting it from the stop instead, as SAS do,
-// would drop a Bewdley spill ~35 h sooner - but the travel times are too
-// short at summer low flow (see plumeTravelHours), and this tail is what
-// buys that margin back.
+// How long a spill stays Recent after it stops: a plain 48 hours, wherever
+// the overflow is. It used to be 48 h on top of an estimated travel time to
+// Worcester, which kept an upstream spill Recent for three days or more; the
+// app now shows what was measured, and a travel time isn't.
 //
-// 48 h rather than the 24 h this used to be. SAS's own Safer Seas alerts
-// flag an overflow for 48 h after it stops, and the field evidence doesn't
-// support anything shorter: on the Seine, E. coli 13-14 h below a CSO had
-// only fallen by about two thirds from a peak two orders of magnitude over
-// baseline, which still leaves it many times the dry-weather level a day
-// later. Bacteria settled into the bed also re-suspend for longer than that.
-export const SEWAGE_RECENT_SPILL_BASE_HOURS = 48;
+// 48 h because SAS's own Safer Seas alerts flag an overflow for 48 h after it
+// stops, and the field evidence doesn't support anything shorter: on the
+// Seine, E. coli 13-14 h below a CSO had only fallen by about two thirds from
+// a peak two orders of magnitude over baseline, which still leaves it many
+// times the dry-weather level a day later. Bacteria settled into the bed
+// also re-suspend for longer than that.
+export const SEWAGE_RECENT_SPILL_HOURS = 48;
 
 // Catchment corridor relevant to the Worcester paddling reach: outfalls
 // whose spills could plausibly affect water quality there in a meaningful
@@ -64,10 +60,6 @@ export const SEWAGE_RECENT_SPILL_BASE_HOURS = 48;
 // signal here: it is already 18.6 km of river above the reach, better than a
 // day's travel for the water itself, and accreting tributary flow dilutes it
 // the whole way down.
-// Nominal speed a spill's water moves downriver, used both for the
-// waypoints' plumeTravelHours below and for the allowance added on top of
-// them per outfall. See plumeTravelHours for how far to trust it.
-export const PLUME_SPEED_KMH = 0.7;
 
 export interface CatchmentWaypoint {
   name: string;
@@ -89,29 +81,6 @@ export interface CatchmentWaypoint {
   // weirs. Everything upstream of it drains past it, which is the whole
   // question the schematic exists to answer.
   isReach?: boolean;
-  // Rough hours for a spill's water to travel from here down to the top of
-  // the reach at Bevere. Zero inside the reach.
-  //
-  // ESTIMATE, not a measurement. Derived from river distance along the
-  // Severn/Stour/Salwarpe at a nominal PLUME_SPEED_KMH, measured from the
-  // waypoint itself - plumeTravelRangeFor in lib/catchment.ts widens it for
-  // outfalls sitting out towards the edge of the radius.
-  //
-  // That speed is NOT the slow end of the range, though it used to be
-  // described as one. Flood warnings put the *flood peak* Bewdley to
-  // Worcester at 12-24 h, and a spill moves at mean flow velocity rather
-  // than flood celerity, so at or above roughly half the mean flow
-  // (Bewdley's is ~62 m3/s) 0.7 km/h is a fair-to-generous figure. But
-  // summer low flow at Bewdley sits around 10-20 m3/s, and through the
-  // pools impounded by the Lincomb, Holt and Bevere weirs that works out
-  // to roughly 0.1-0.5 km/h on any plausible cross-section (100-300 m2) - so
-  // in exactly the season people swim, these hours are too short. A
-  // thunderstorm spill onto a low summer river is also the least diluted.
-  // The honest fix is to scale travel with the measured Bewdley flow;
-  // until then, the longer 48 h tail and the per-outfall allowance are what
-  // buy back the margin. No published dye-tracing or time-of-travel study
-  // for the middle Severn was found to calibrate against.
-  plumeTravelHours: number;
 }
 
 // The river network the schematic draws: the Severn trunk, plus the
@@ -150,7 +119,6 @@ export const CATCHMENT_WAYPOINTS: CatchmentWaypoint[] = [
     radiusKm: 5,
     branch: "severn",
     downstreamOrder: 0,
-    plumeTravelHours: 28,
   },
   {
     name: "Stourport-on-Severn",
@@ -160,7 +128,6 @@ export const CATCHMENT_WAYPOINTS: CatchmentWaypoint[] = [
     radiusKm: 5,
     branch: "severn",
     downstreamOrder: 1,
-    plumeTravelHours: 22,
   },
   // Covers the Astley Burf -> Shrawley -> Holt Fleet reach, which sat outside
   // every other circle: Stourport and Ombersley are 11.6 km apart but carry
@@ -175,7 +142,6 @@ export const CATCHMENT_WAYPOINTS: CatchmentWaypoint[] = [
     radiusKm: 5,
     branch: "severn",
     downstreamOrder: 2,
-    plumeTravelHours: 12,
   },
   {
     name: "Ombersley/Hawford",
@@ -185,11 +151,8 @@ export const CATCHMENT_WAYPOINTS: CatchmentWaypoint[] = [
     radiusKm: 4,
     branch: "severn",
     downstreamOrder: 3,
-    plumeTravelHours: 4,
   },
-  // Top of the paddled reach. Its weir is one of the three impoundments that
-  // slow a plume on the way down, and it is the point every upstream
-  // plumeTravelHours above is measured to.
+  // Top of the paddled reach.
   {
     name: "Bevere",
     label: "Bevere",
@@ -199,7 +162,6 @@ export const CATCHMENT_WAYPOINTS: CatchmentWaypoint[] = [
     branch: "severn",
     downstreamOrder: 4,
     isReach: true,
-    plumeTravelHours: 0,
   },
   {
     name: "Worcester (Barbourne/Claines)",
@@ -210,7 +172,6 @@ export const CATCHMENT_WAYPOINTS: CatchmentWaypoint[] = [
     branch: "severn",
     downstreamOrder: 5,
     isReach: true,
-    plumeTravelHours: 0,
   },
   {
     name: "Worcester (Henwick/Bromwich Road)",
@@ -221,7 +182,6 @@ export const CATCHMENT_WAYPOINTS: CatchmentWaypoint[] = [
     branch: "severn",
     downstreamOrder: 6,
     isReach: true,
-    plumeTravelHours: 0,
   },
   // The downstream end of the reach. Deliberately tighter than the 5 km the
   // rest carry: everything upstream of a stop drains past it, so a wide
@@ -236,7 +196,6 @@ export const CATCHMENT_WAYPOINTS: CatchmentWaypoint[] = [
     branch: "severn",
     downstreamOrder: 7,
     isReach: true,
-    plumeTravelHours: 0,
   },
 
   // --- River Stour, joining the Severn at Stourport ---
@@ -248,7 +207,6 @@ export const CATCHMENT_WAYPOINTS: CatchmentWaypoint[] = [
     radiusKm: 6,
     branch: "stour",
     downstreamOrder: 0,
-    plumeTravelHours: 28,
   },
   {
     name: "Hartlebury/Wilden",
@@ -258,7 +216,6 @@ export const CATCHMENT_WAYPOINTS: CatchmentWaypoint[] = [
     radiusKm: 5,
     branch: "stour",
     downstreamOrder: 1,
-    plumeTravelHours: 22,
   },
 
   // --- River Salwarpe, joining the Severn at Hawford ---
@@ -274,7 +231,6 @@ export const CATCHMENT_WAYPOINTS: CatchmentWaypoint[] = [
     radiusKm: 2.5,
     branch: "salwarpe",
     downstreamOrder: 0,
-    plumeTravelHours: 22,
   },
   {
     name: "Droitwich/Salwarpe (Hawford)",
@@ -284,7 +240,6 @@ export const CATCHMENT_WAYPOINTS: CatchmentWaypoint[] = [
     radiusKm: 5,
     branch: "salwarpe",
     downstreamOrder: 1,
-    plumeTravelHours: 6,
   },
 ];
 

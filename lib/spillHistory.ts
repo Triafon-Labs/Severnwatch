@@ -7,7 +7,7 @@ import { londonDayKey } from "@/lib/time";
 //
 // Severn Trent's feed only ever gives an outfall's latest spill, with its
 // start and (once over) its end. A finished spill stays in the feed as
-// Recent for at least 48 hours (lib/sewage.ts), so an hourly recording that
+// Recent for 48 hours (lib/sewage.ts), so an hourly recording that
 // misses a few hours still sees every spill - only two separate spills
 // inside one hour can lose the first.
 

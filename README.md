@@ -86,7 +86,7 @@ Each week a tester downloads the SAS export and uploads it at `/upload` (also li
 
 ## Using It Elsewhere
 
-Severnwatch is built for one place and isn't designed to be adapted. Everything location-specific is in `lib/config.ts`: the river's waypoints and branches that decide which outfalls count, the rain gauges, the SAS sampling site and the travel-time model. Moving it to another river means redoing all of that by hand. The spill feed is Severn Trent's alone; other water companies publish theirs separately, in different formats. Forks are welcome, but you'd be on your own.
+Severnwatch is built for one place and isn't designed to be adapted. Everything location-specific is in `lib/config.ts`: the river's waypoints and branches that decide which outfalls count, the rain gauges, and the SAS sampling site. Moving it to another river means redoing all of that by hand. The spill feed is Severn Trent's alone; other water companies publish theirs separately, in different formats. Forks are welcome, but you'd be on your own.
 
 [`AGENTS.md`](AGENTS.md) is the full technical reference: how data flows, how the spill record works, and the design system rules. It's written for AI coding assistants, but reads fine for people too.
 

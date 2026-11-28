@@ -5,15 +5,11 @@ import {
   SEWAGE_API_URL,
   SEWAGE_MAX_RESULTS,
   SEWAGE_MAX_NEW_QUIET_NAMES,
+  SEWAGE_RECENT_SPILL_HOURS,
   CSO_SITE_OVERRIDES,
   CATCHMENT_EXCLUDED_OUTFALL_IDS,
 } from "@/lib/config";
-import {
-  nearestWaypoint,
-  isExcludedLocality,
-  recentCutoffHours,
-  NearestWaypoint,
-} from "@/lib/catchment";
+import { nearestWaypoint, isExcludedLocality } from "@/lib/catchment";
 import { formatWatercourse } from "@/lib/format";
 import { FetchLiveness, fetchCacheOptions } from "@/lib/fetchCache";
 
@@ -134,12 +130,9 @@ export const getSewagePayload = async (
 
   const now = Date.now();
 
-  // How long a finished spill stays "Recent" depends on where it happened:
-  // its travel time to the reach plus the 48 h tail (recentCutoffHours). A
-  // flat window retires an upstream spill on a fixed clock regardless of
-  // whether its water has arrived yet, which is precisely backwards.
-  const recentCutoffMsFor = (nearest: NearestWaypoint) =>
-    recentCutoffHours(nearest.waypoint, nearest.distanceKm) * 60 * 60 * 1000;
+  // A finished spill stays Recent for a plain 48 hours, wherever it was
+  // (see SEWAGE_RECENT_SPILL_HOURS).
+  const recentCutoffMs = SEWAGE_RECENT_SPILL_HOURS * 60 * 60 * 1000;
 
   const outfalls = features
     .map(({ attributes }) => {
@@ -159,7 +152,7 @@ export const getSewagePayload = async (
       } else if (attributes.Status === 0) {
         state =
           attributes.LatestEventEnd !== null &&
-          now - attributes.LatestEventEnd <= recentCutoffMsFor(nearest)
+          now - attributes.LatestEventEnd <= recentCutoffMs
             ? "Recent"
             : "Not discharging";
       } else {

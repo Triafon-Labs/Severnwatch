@@ -26,6 +26,9 @@ export interface GlanceFacts {
   // above it.
   spillingInWorcester: number;
   spillingUpstream: number;
+  // Overflows that spilled in the last 48 hours, including any spilling
+  // now - the Recent and Discharging states (SEWAGE_RECENT_SPILL_HOURS).
+  spilled48h: number;
   // Worcester monitors not reporting: a spill there couldn't be seen.
   offlineInWorcester: number;
   // Mean of the EA gauges' trailing 24 h totals, mm. Null with no gauges.
@@ -53,6 +56,9 @@ export const glanceFacts = (
     monitored: outfalls.length,
     spillingInWorcester,
     spillingUpstream: ongoing.length - spillingInWorcester,
+    spilled48h: outfalls.filter(
+      (o) => o.state === "Ongoing" || o.state === "Recent"
+    ).length,
     offlineInWorcester: outfalls.filter(
       (o) => o.state === "Offline" && REACH.has(o.waypointName)
     ).length,

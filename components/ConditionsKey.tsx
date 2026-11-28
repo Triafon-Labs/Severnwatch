@@ -11,16 +11,10 @@ import ThunderstormIcon from "@mui/icons-material/Thunderstorm";
 import { CsoState } from "@/types";
 import { CSO_STATE_UI, CSO_STATE_ORDER } from "@/lib/csoStatus";
 import { ON_STATUS_COLORS, STATUS_COLORS } from "@/lib/statusColors";
-import { SEWAGE_RECENT_SPILL_BASE_HOURS } from "@/lib/config";
-import { MAX_PLUME_TRAVEL_HOURS } from "@/lib/catchment";
+import { SEWAGE_RECENT_SPILL_HOURS } from "@/lib/config";
 import { HOURLY_HEAVY_MM, HOURLY_MODERATE_MM } from "@/lib/rainfallAnalysis";
 import { SERIES_COLORS } from "@/lib/chartColors";
 import { useResolvedColorScheme } from "@/lib/ThemeContext";
-
-// The longest a finished spill stays "Recent": the base window plus the
-// furthest outfall's travel time to the reach (see recentCutoffHours).
-const MAX_RECENT_HOURS =
-  SEWAGE_RECENT_SPILL_BASE_HOURS + MAX_PLUME_TRAVEL_HOURS;
 
 const STATE_ICONS: Record<CsoState, React.ElementType> = {
   Ongoing: ReportProblemIcon,
@@ -31,10 +25,9 @@ const STATE_ICONS: Record<CsoState, React.ElementType> = {
 
 const STATE_DESCRIPTIONS: Record<CsoState, string> = {
   Ongoing: "A monitored outfall is releasing sewage into the river right now.",
-  Recent: `Stopped within the last ${SEWAGE_RECENT_SPILL_BASE_HOURS} hours, plus the time the water takes to reach Worcester - up to ${MAX_RECENT_HOURS} hours for the furthest stops upstream.`,
+  Recent: `Stopped within the last ${SEWAGE_RECENT_SPILL_HOURS} hours.`,
   Offline: "The monitor isn't reporting, so its status is unknown.",
-  "Not discharging":
-    "No spill now, and none still on its way down to Worcester.",
+  "Not discharging": `No spill now or in the last ${SEWAGE_RECENT_SPILL_HOURS} hours.`,
 };
 
 const SectionHeading: React.FC<{

@@ -12,6 +12,7 @@ import {
   Typography,
 } from "@mui/material";
 import WavesIcon from "@mui/icons-material/Waves";
+import HistoryIcon from "@mui/icons-material/History";
 import WaterDropIcon from "@mui/icons-material/WaterDrop";
 import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
 import StraightenIcon from "@mui/icons-material/Straighten";
@@ -81,7 +82,7 @@ const GlanceCard: React.FC = () => {
         {showSkeleton && (
           <Stack spacing={2} aria-hidden>
             <Box sx={tileGridSx}>
-              {Array.from({ length: 4 }, (_, i) => (
+              {Array.from({ length: 5 }, (_, i) => (
                 <Skeleton
                   key={i}
                   variant="rounded"
@@ -136,6 +137,14 @@ const GlanceCard: React.FC = () => {
                         ? `${plural(facts.offlineInWorcester, "Worcester monitor")} offline`
                         : `Of ${facts.monitored} monitored`
                   }
+                />
+                <StatTile
+                  icon={<HistoryIcon />}
+                  label="Last 48h"
+                  value={
+                    cso ? plural(facts.spilled48h, "overflow") : "Unavailable"
+                  }
+                  detail={cso ? "Spilled, including any now" : undefined}
                 />
                 <StatTile
                   icon={<WaterDropIcon />}

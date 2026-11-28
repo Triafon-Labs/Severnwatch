@@ -327,7 +327,7 @@ is safe only because this route is the one writer:
 
 - **`spills`** - each overflow's own spills by outfall id, start and end
   (`lib/spillHistory.ts`). The feed only gives an overflow's latest spill,
-  but a finished one stays Recent for 48 h or more, so hourly sightings
+  but a finished one stays Recent for 48 h, so hourly sightings
   miss none; sightings of the same spill are merged by overlap. A spill
   still running carries `seenAt`, and stops counting there if recording
   stops. Served by `/api/spill-history` for each outfall row's "5 spills in

@@ -77,7 +77,7 @@ const SpillWeekStrip: React.FC = () => {
         ? `${label}: not recorded`
         : day.spillHours === 0
           ? `${label}: no spills`
-          : `${label}: ${hoursText(day.spillHours)} from ${day.spillOutfalls} overflow${day.spillOutfalls === 1 ? "" : "s"}`
+          : `${label}${label === "Today" ? " so far" : ""}: ${hoursText(day.spillHours)} from ${day.spillOutfalls} overflow${day.spillOutfalls === 1 ? "" : "s"}`
     )
     .join(", ");
 
@@ -106,6 +106,7 @@ const SpillWeekStrip: React.FC = () => {
       >
         {week.map(({ key, label, day }) => {
           const hours = day?.spillHours ?? 0;
+          const isToday = label === "Today";
           return (
             <Stack key={key} sx={{ alignItems: "center", minWidth: 0 }}>
               <Typography
@@ -135,6 +136,12 @@ const SpillWeekStrip: React.FC = () => {
                       height: `max(3px, ${(hours / scale) * 100}%)`,
                       borderRadius: "4px 4px 0 0",
                       bgcolor: STATUS_COLORS.red,
+                      // Today is still filling in, so it's hatched: a
+                      // partial day beside whole ones would otherwise read
+                      // as a quiet one.
+                      ...(isToday && {
+                        backgroundImage: `repeating-linear-gradient(135deg, transparent 0 3px, color-mix(in srgb, ${STATUS_COLORS.red} 40%, white) 3px 5px)`,
+                      }),
                     }}
                   />
                 )}
@@ -142,13 +149,13 @@ const SpillWeekStrip: React.FC = () => {
               <Typography
                 variant="caption"
                 aria-hidden
-                color={label === "Today" ? "text.primary" : "text.secondary"}
+                color={isToday ? "text.primary" : "text.secondary"}
                 sx={{
                   height: 16,
                   lineHeight: "16px",
                   mt: 0.25,
                   fontSize: "0.6875rem",
-                  fontWeight: label === "Today" ? 600 : 400,
+                  fontWeight: isToday ? 600 : 400,
                   // A day before recording began: dimmed, so it isn't
                   // read as a dry one.
                   opacity: day ? 1 : 0.45,
