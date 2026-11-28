@@ -10,8 +10,9 @@ export interface CsoOutfall {
   state: CsoState;
   watercourse: string;
   // Reverse-geocoded place name (e.g. "Hallow, Worcester") - the feed
-  // itself has no human-readable site name, only an opaque id. Only
-  // resolved for Ongoing/Recent outfalls (see route.ts); null otherwise.
+  // itself has no human-readable site name, only an opaque id. Null until
+  // lib/sewage.ts has looked it up: spilling outfalls first, the rest a
+  // few per rebuild.
   locationName: string | null;
   latitude: number;
   longitude: number;

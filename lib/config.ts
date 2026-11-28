@@ -329,12 +329,15 @@ export const CSO_SITE_OVERRIDES: Record<string, string> = {
   SVT02633: "Vale Road, Stourport-on-Severn",
 };
 
-// Every in-scope CSO is returned regardless of status, but only the
-// actionable ones (Ongoing/Recent) are reverse-geocoded, up to this many -
-// bounds Nominatim usage and this route's runtime regardless of how many
-// monitors sit in the corridor. Outfalls beyond this cap still appear in
-// the list, just without a resolved location name.
+// Every in-scope CSO is reverse-geocoded, but a name Nominatim hasn't given
+// before costs a second (see lib/sewage.ts), so new lookups are capped per
+// rebuild. The actionable ones (Ongoing/Recent) go first, up to this many...
 export const SEWAGE_MAX_RESULTS = 15;
+// ...then the quiet and offline ones, this many new names per rebuild. Names
+// are cached for 30 days, so the corridor fills in over a few rebuilds
+// rather than one cold build waiting ~40 s on Nominatim. Until then an
+// outfall still appears, under its watercourse.
+export const SEWAGE_MAX_NEW_QUIET_NAMES = 10;
 
 // --- Rainfall Data (Environment Agency real-time network) ---
 // EA's flood-monitoring API publishes rainfall stations without human

@@ -4,6 +4,7 @@ import {
   APP_NAME,
   SEWAGE_API_URL,
   SEWAGE_MAX_RESULTS,
+  SEWAGE_MAX_NEW_QUIET_NAMES,
   CSO_SITE_OVERRIDES,
   CATCHMENT_EXCLUDED_OUTFALL_IDS,
 } from "@/lib/config";
@@ -35,12 +36,24 @@ const NOMINATIM_GAP_MS = 1000;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 let lastNominatimCallAt = 0;
 
+// How many more lookups this rebuild may send to Nominatim. Only a lookup
+// the cache can't answer reaches reverseGeocodeUncached, so this counts real
+// calls and leaves cached names free - nothing else tells the caller which
+// is which. Module state, so two rebuilds overlapping on one instance share
+// it; the cost of that is a few names left for the next rebuild.
+let nominatimBudget = Infinity;
+
+class NominatimBudgetSpent extends Error {}
+
 // Throws on a failed request rather than returning null, so a failure (a
-// 429, a timeout) is never cached in place of the outfall's name.
+// 429, a timeout, or the budget above running out) is never cached in place
+// of the outfall's name.
 const reverseGeocodeUncached = async (
   lat: number,
   lon: number
 ): Promise<string | null> => {
+  if (nominatimBudget <= 0) throw new NominatimBudgetSpent();
+  nominatimBudget--;
   const wait = lastNominatimCallAt + NOMINATIM_GAP_MS - Date.now();
   if (wait > 0) await sleep(wait);
   lastNominatimCallAt = Date.now();
@@ -211,31 +224,43 @@ export const getSewagePayload = async (
 
   // Reverse-geocode sequentially (not in parallel): a name not in the cache
   // waits its turn behind the previous Nominatim call (reverseGeocode,
-  // above), to stay within its "no bursts" usage policy. Only the
-  // actionable outfalls (Ongoing/Recent) are worth the round-trip, capped at
-  // SEWAGE_MAX_RESULTS - the rest of the corridor's monitors are still
-  // returned below, just identified by watercourse/distance instead of a
-  // resolved place name.
-  const toGeocode = outfalls
+  // above), to stay within its "no bursts" usage policy. The actionable
+  // outfalls (Ongoing/Recent) go first, capped at SEWAGE_MAX_RESULTS as
+  // they always were. Then every other monitor, so the clear rows under a
+  // stop can be told apart - but those may only spend
+  // SEWAGE_MAX_NEW_QUIET_NAMES real lookups per rebuild; cached names are
+  // free, so the corridor fills in over a few rebuilds and stays filled.
+  const unnamed = outfalls
     .map((o, index) => ({ o, index }))
-    .filter(
-      ({ o }) =>
-        !o.locationName && (o.state === "Ongoing" || o.state === "Recent")
-    )
+    .filter(({ o }) => !o.locationName);
+  const isActionable = (o: CsoOutfall) =>
+    o.state === "Ongoing" || o.state === "Recent";
+  const actionable = unnamed
+    .filter(({ o }) => isActionable(o))
     .slice(0, SEWAGE_MAX_RESULTS);
+  const quiet = unnamed.filter(({ o }) => !isActionable(o));
 
-  for (const { o, index } of toGeocode) {
-    outfalls[index].locationName = await reverseGeocode(
-      o.latitude,
-      o.longitude
-    );
+  const nameAll = async (list: typeof unnamed, budget: number) => {
+    nominatimBudget = budget;
+    for (const { o, index } of list) {
+      outfalls[index].locationName = await reverseGeocode(
+        o.latitude,
+        o.longitude
+      );
+    }
+  };
+  try {
+    await nameAll(actionable, Infinity);
+    await nameAll(quiet, SEWAGE_MAX_NEW_QUIET_NAMES);
+  } finally {
+    nominatimBudget = Infinity;
   }
 
   // Explicit name-based exclusion as a safety net for localities that are
   // geographically close to an included waypoint but were deliberately
   // left out (see CATCHMENT_EXCLUDED_LOCALITIES). Only meaningful for
-  // geocoded (Ongoing/Recent) entries - ungeocoded ones have no name to
-  // check and rely solely on the waypoint radius filter above.
+  // geocoded entries - one still waiting for its name has nothing to check
+  // and relies solely on the waypoint radius filter above.
   const inScopeOutfalls = outfalls.filter(
     (o) => !isExcludedLocality(o.locationName)
   );
