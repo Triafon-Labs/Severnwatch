@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { Chip, Link, Stack, Typography } from "@mui/material";
+import EventRepeatOutlinedIcon from "@mui/icons-material/EventRepeatOutlined";
 import LocationOnOutlinedIcon from "@mui/icons-material/LocationOnOutlined";
 import HistoryIcon from "@mui/icons-material/History";
 import TimerOutlinedIcon from "@mui/icons-material/TimerOutlined";
@@ -9,6 +11,14 @@ import { formatDuration } from "@/lib/format";
 import { CSO_STATE_UI, statusChipSx } from "@/lib/csoStatus";
 import { formatLondonDate, getLondonHHMM, londonDaysAgo } from "@/lib/time";
 import InfoPanel from "@/components/InfoPanel";
+import SpillHistoryDialog from "@/components/SpillHistoryDialog";
+import { useSpillHistory } from "@/lib/useSpillHistory";
+import {
+  SPILL_SUMMARY_DAYS,
+  SPILL_SUMMARY_MS,
+  formatSpillTotal,
+  spillsInWindow,
+} from "@/lib/spillHistory";
 
 // One monitored outfall, as a labelled row under its stop on the river
 // schematic. The stop's own name is left off: the row sits beneath it.
@@ -109,6 +119,74 @@ const MetaLine: React.FC<{
   </Stack>
 );
 
+// "6 spills in the last 30 days · 41h", from the recorded history -
+// what the feed can't say, which is how often this overflow goes. Until
+// recording has run 30 days it counts from the first day it did, and says
+// so. Opens the full history; left out entirely while it loads or if it
+// couldn't be fetched.
+const SpillHistoryLine: React.FC<{
+  outfall: CsoOutfall;
+  title: string;
+  now: number;
+}> = ({ outfall, title, now }) => {
+  const history = useSpillHistory();
+  const [open, setOpen] = useState(false);
+  if (!history?.since) return null;
+
+  const events = history.outfalls[outfall.id] ?? [];
+  const sinceMs = Date.parse(history.since);
+  const fromMs = Math.max(sinceMs, now - SPILL_SUMMARY_MS);
+  const period =
+    fromMs === sinceMs
+      ? `since ${formatLondonDate(sinceMs, { withWeekday: false })}`
+      : `in the last ${SPILL_SUMMARY_DAYS} days`;
+  const { count, minutes } = spillsInWindow(events, fromMs, now);
+  const text =
+    count === 0
+      ? `No spills recorded ${period}`
+      : `${count} spill${count === 1 ? "" : "s"} ${period} · ${formatSpillTotal(minutes)}`;
+
+  return (
+    <>
+      <MetaLine icon={<EventRepeatOutlinedIcon sx={{ fontSize: 16 }} />}>
+        {events.length === 0 ? (
+          text
+        ) : (
+          <Link
+            component="button"
+            type="button"
+            color="inherit"
+            onClick={() => setOpen(true)}
+            aria-label={`${text}. Show every spill at ${title}`}
+            sx={{
+              font: "inherit",
+              textAlign: "left",
+              verticalAlign: "baseline",
+            }}
+          >
+            {text}
+          </Link>
+        )}
+      </MetaLine>
+      {events.length > 0 && (
+        <SpillHistoryDialog
+          open={open}
+          onClose={() => setOpen(false)}
+          title={title}
+          subtitle={
+            outfall.locationName
+              ? `${outfall.watercourse} · spill history`
+              : "Spill history"
+          }
+          events={events}
+          since={history.since}
+          now={now}
+        />
+      )}
+    </>
+  );
+};
+
 const CsoOutfallRow: React.FC<{ outfall: CsoOutfall; now: number }> = ({
   outfall: o,
   now,
@@ -160,6 +238,7 @@ const CsoOutfallRow: React.FC<{ outfall: CsoOutfall; now: number }> = ({
             {durationText}
           </MetaLine>
         )}
+        <SpillHistoryLine outfall={o} title={title} now={now} />
       </Stack>
     </InfoPanel>
   );

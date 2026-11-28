@@ -39,7 +39,7 @@ export const DATA_STALE_THRESHOLD_MS = 2 * DATA_REVALIDATE_SECONDS * 1000;
 export type SourceKey = "cso" | "rainfall" | "waterQuality";
 
 // Where one source's data on screen came from, for the cards' skeletons and
-// the liveness row under the Pollution Risk title.
+// the data source status (components/DataSources.tsx).
 export interface SourceStatus {
   // Its request is in flight. True from the start, until the first load
   // settles, so a card with nothing yet shows its skeleton rather than a

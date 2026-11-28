@@ -21,13 +21,13 @@ import { useNowTicking } from "@/lib/useNowTicking";
 // (as in Paddlecheck):
 //
 // - DataSourcesList, in Settings → Info: every source, with its times.
-// - SourceAlerts, under the Pollution Risk title: only a source with a
+// - SourceAlerts, under the At a Glance title: only a source with a
 //   problem nothing else on the page already reports. Nothing when all is
 //   well, which is most of the time - a row of green dots on every visit
 //   said nothing a reader needed. Being offline, a failed update and data
 //   left to age are the banners' to say; a sample that has gone quiet is
-//   the Latest Sample card's; spills that failed to load are the Pollution
-//   Risk card's own error panel, right under where the alert would sit.
+//   the Latest Sample card's; spills that failed to load are the At a
+//   Glance card's own error panel, just below where the alert would sit.
 //
 // The dots go by what the data is, not only when it was fetched: rain is
 // judged on its newest gauge reading, since /api/rainfall stamps `asOf` when
@@ -88,7 +88,7 @@ const commonState = (
     return { liveness: "updating", state: "Updating…", notable: false };
   }
   if (!hasData) {
-    // Spills failing shows as the Pollution Risk card's own error panel.
+    // Spills failing shows as the At a Glance card's own error panel.
     return {
       liveness: "failed",
       state: "Couldn't load",
@@ -214,7 +214,7 @@ const SourceRow: React.FC<{ view: SourceView }> = ({ view }) => (
   </Stack>
 );
 
-// Under the Pollution Risk title: only the sources worth flagging, and
+// Under the At a Glance title: only the sources worth flagging, and
 // nothing at all otherwise.
 export const SourceAlerts: React.FC = () => {
   const { views } = useSourceViews();

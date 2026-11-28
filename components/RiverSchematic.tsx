@@ -276,12 +276,21 @@ const StationHeader: React.FC<{
   const spilled = outfalls.filter((o) =>
     CSO_NOTABLE_STATES.includes(o.state)
   ).length;
+  // Offline is counted out loud: alone it only greys the dot, and a grey
+  // dot beside a monitor that isn't reporting is too easy to read as quiet.
+  const offline = outfalls.filter((o) => o.state === "Offline").length;
+  // Every monitor down reads as one phrase, not "1 monitor · 1 offline".
   const monitors =
-    count === 0
-      ? "No monitors"
-      : spilled > 0
-        ? `${spilled} of ${count} spilled`
-        : `${count} monitor${count === 1 ? "" : "s"}`;
+    count > 0 && offline === count
+      ? count === 1
+        ? "Offline"
+        : `All ${count} offline`
+      : (count === 0
+          ? "No monitors"
+          : spilled > 0
+            ? `${spilled} of ${count} spilled`
+            : `${count} monitor${count === 1 ? "" : "s"}`) +
+        (offline > 0 ? ` · ${offline} offline` : "");
 
   const body = (
     <>

@@ -20,7 +20,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Severnwatch is a Progressive Web App showing River Severn water quality
 conditions at Worcester, UK: combined sewer overflow (CSO) spill status,
-upstream rainfall with a short forecast, and citizen science water quality
+upstream rainfall with a short forecast, river flow, and citizen science water quality
 sampling. There is no database. Spill and rainfall readings are fetched live
 from public APIs through Next.js routes. The Grandstand Road sample results
 are the exception: SAS has no API for them, so each week's CSV export is
@@ -105,12 +105,13 @@ app/
   api/
     sewage/             Severn Trent storm overflow feed, filtered to the catchment (lib/sewage.ts)
       live/             Same response with no cache – called when the cached one has expired
-    rainfall/           EA rainfall gauges + Open-Meteo forecast (lib/rainfall.ts)
+    rainfall/           EA rainfall gauges + Open-Meteo forecast + Bewdley flow (lib/rainfall.ts)
       live/             Same, no cache
     water-quality/      Uploaded SAS CSVs + the rain and flow before each, static; rebuilt on each upload
       upload/           POST: passcode-checked upload of one export (validates, stores, revalidates)
     risk-history/       Recorded spills by day, cached 3 h
-      record/           Records a snapshot and the day records once per clock hour to the Blob store; called by keep-alive
+      record/           Records a snapshot, the day records and each overflow's spills once per clock hour to the Blob store; called by keep-alive
+    spill-history/      Each overflow's recorded spills, cached 3 h; rebuilt by the recorder when a spill starts or stops
   upload/               The tester's upload page (from Settings → Info → For Testers; noindex)
   layout.tsx            Root layout – ThemeRegistry, data provider, safe-area frame
   page.tsx              Home page – the cards
@@ -120,13 +121,14 @@ app/
 components/
   TopNavBar.tsx              App bar – share (text from lib/shareText.ts), settings, refresh, stale/offline banners
   SettingsModal.tsx          Bottom sheet – theme, links, conditions key, deep dive, version
-  DisclaimerDialog.tsx       First-run pop-up – must be accepted once per DISCLAIMER_VERSION (as in Paddlecheck)
   ConditionsKey.tsx          Legend for the status colours, map markers and chart bands
-  PollutionRiskCard.tsx      Headline pollution risk from spills, rainfall + latest sample, with any source alerts
+  GlanceCard.tsx             "At a Glance" – spilling now, rain, upstream flow (Bewdley), latest sample, 7-day spill strip, source alerts
   DataSources.tsx            How live each source is: SourceAlerts (home, problems only) + DataSourcesList (Settings → Info)
-  CsoListCard.tsx            "Sewage Overflows" – the network as a river diagram
+  CsoListCard.tsx            "Sewage Overflows" – state counts above the network as a river diagram
+  SpillWeekStrip.tsx         A bar a day of spill hours across the catchment (from /api/risk-history)
   RiverSchematic.tsx         Transit-map view of the catchment, stops in downstream order
-  CsoOutfallRow.tsx          One outfall as a row under its stop – where its spill is, times, map link
+  CsoOutfallRow.tsx          One outfall as a row under its stop – where its spill is, times, map link, its recorded spills
+  SpillHistoryDialog.tsx     One overflow's recorded spills – a calendar of spill days and every spill listed
   RainfallCard.tsx           Gauge stats, chart, change tiles
   RainfallChart.tsx          Recharts intensity/daily/forecast views
   LatestSampleCard.tsx       Newest Grandstand Road sample – counts, tier, tester's note, conditions
@@ -150,13 +152,15 @@ lib/
   hooks.ts              useSevernData – all fetching, caching, offline state
   SevernDataContext.tsx React Context wrapping the hook
   csoStatus.ts          CSO state → label/colour/severity, in one place
-  pollutionRisk.ts      Derived high/raised/low risk from spill timing, rainfall + latest sample
-  riskHistory.ts        Pure: the hourly snapshot of what the app said, and each day's rain and spills
+  glance.ts             Pure: the facts At a Glance and the share text report (no verdict)
+  riskHistory.ts        Pure: each day's rain and spills, as recorded hourly
   riskHistoryStore.ts   Server-only: one JSON file a month in Vercel Blob (or a local folder off Vercel)
-  useRiskHistory.ts     Client hook: fetches /api/risk-history once for the card
+  useRiskHistory.ts     Client hook: fetches /api/risk-history once, shared by Rain vs Water Quality and the At a Glance strip
+  spillHistory.ts       Pure: each overflow's spills from the feed, merged across sightings; counts and per-day minutes
+  useSpillHistory.ts    Client hook: fetches /api/spill-history once, shared by every outfall row
   sampleConditions.ts   Server-only: EA gauge rain and Bewdley flow in the 72 h before each sample (Hydrology API)
-  riverFlow.ts          Server-only: Bewdley flow, recorded with each snapshot (not used by the risk)
-  shareText.ts          What the share button sends – the risk, its reasons and the latest sample
+  riverFlow.ts          Server-only: Bewdley's latest flow, fetched with the rainfall (no flow gauge in Worcester)
+  shareText.ts          What the share button sends – the At a Glance facts as sentences
   waterQuality.ts       Sample bands against the bathing water limits, formatting, stats
   waterQualityCsv.ts    Server-only: reads + validates the SAS CSV export(s), merges by Survey ID
   waterQualityStore.ts  Server-only: uploaded exports in Vercel Blob (or a local folder off Vercel)
@@ -210,6 +214,7 @@ public/                 Static assets – icons, favicon, sw.js (offline shell)
 | Outfall place names           | Nominatim reverse geocoding                                                                | Ongoing/Recent only, capped; cached 30 days             |
 | Rainfall                      | Environment Agency real-time rainfall network (`environment.data.gov.uk/flood-monitoring`) | 15-min readings, three gauges                           |
 | Rainfall forecast             | Open-Meteo `api.open-meteo.com/v1/forecast`                                                | Single point for Worcester, not per-gauge               |
+| River flow                    | EA flood-monitoring, Bewdley flow gauge (station 2001)                                     | Latest reading, with the rainfall; none in Worcester    |
 | Rain and flow before samples  | EA Hydrology API (`environment.data.gov.uk/hydrology`), three gauges + Bewdley flow        | 15-min history; fetched at build, for the history chart |
 | Citizen science water quality | SAS CSV export, uploaded via `/upload` (Vercel Blob)                                       | No API; uploaded by hand. Static, rebuilt per upload    |
 
@@ -267,8 +272,8 @@ on screen just came from the network; a poll would blank the page under
 whoever was reading it. Each card waits only on the sources it draws
 (`showSkeletonFor(data, …)` in `lib/hooks.ts`, reading `sources[key].pending`),
 and each source is put on screen the moment it lands, so a slow rainfall feed
-doesn't hold back the spills. Pollution Risk waits on all three, since its
-headline is worked out from all three; Rain vs Water Quality waits on the
+doesn't hold back the spills. At a Glance waits on all three, so it lands
+in one piece rather than tile by tile; Rain vs Water Quality waits on the
 samples and its own `/api/risk-history` fetch. Cards keep their fixed places
 with skeletons rather than popping in as data arrives, so nothing moves under
 the reader.
@@ -279,11 +284,11 @@ it loads - is listed under Data Sources in Settings → Info
 fetched. Spills go by when they were fetched; rain by its newest gauge reading
 (amber past 3 hours), since `asOf` is fresh even when the gauges are not;
 samples by the newest sample (amber past `WATER_QUALITY_STALE_DAYS`). The home
-page shows a source under the Pollution Risk title only when it has a problem
+page shows a source under the At a Glance title only when it has a problem
 nothing else there reports (rain gauges behind or missing, rain or samples
 failing to load), and nothing at all otherwise. Offline, a failed update and
 aged data are the banners'; a quiet sample is the Latest Sample card's; spills
-failing is the Pollution Risk card's own error panel. A gauge row on the
+failing is the At a Glance card's own error panel. A gauge row on the
 Rainfall card shows its own reading's age only when it trails the freshest
 gauge by an hour. The banner above the app bar says "Live update failed" only when the
 last fetch couldn't get a source from inside the cache window (it fell back to
@@ -299,23 +304,33 @@ lands never pairs the new data with the old "stale" flag (`lib/useFreshness.ts`)
 
 ### Risk history
 
-The app keeps its own history, so rain, spills and what it said can be held
-against the samples. The keep-alive workflow calls `/api/risk-history/record`
-on every ping; the route records once per clock hour (the other calls find
-the hour taken) by fetching the app's own `/api/sewage`, `/api/rainfall` and
-`/api/water-quality`, so a recording is what a visitor was shown. It writes
-two things to one private Blob file per month, `risk-history/2026-11.json`
+The app keeps its own history of rain and spills, which Severn Trent's feed
+doesn't. (The route names say "risk" from when it also recorded a
+High/Raised/Low verdict; that is gone, see `lib/glance.ts`.) The keep-alive
+workflow calls `/api/risk-history/record` on every ping; the route records
+once per clock hour (the other calls find the hour taken) by fetching the
+app's own `/api/sewage` and `/api/rainfall`, so a recording is what a visitor
+was shown. It writes to one private Blob file per month, `risk-history/2026-11.json`
 (`lib/riskHistoryStore.ts`, a `RiskHistoryMonth`) - a read-modify-write that
 is safe only because this route is the one writer:
 
-- **`snapshots`** - one `RiskSnapshot` per hour: the headline `level`, the
-  `modelLevel` from spills and rain alone, the counts behind them, rain, and
-  the Bewdley flow. Not charted yet; kept for checking the estimate later.
+- **`snapshots`** - one `RiskSnapshot` per hour, now just its time `at`: it
+  marks the hour as recorded. `spillsSince` dates the spill history, which
+  begins later than the snapshots and days.
+  Months recorded before also carry the old verdict fields, unread.
 - **`days`** - a `DayRecord` per London day: mean gauge rain, hours of
   spilling summed across the catchment, and how many overflows spilled. Each
   recording rewrites the last three days and keeps the most seen
   (`mergeDayRecords`), because gauge readings arrive hours late and a spill's
   length is only known once it ends.
+
+- **`spills`** - each overflow's own spills by outfall id, start and end
+  (`lib/spillHistory.ts`). The feed only gives an overflow's latest spill,
+  but a finished one stays Recent for 48 h, so hourly sightings
+  miss none; sightings of the same spill are merged by overlap. A spill
+  still running carries `seenAt`, and stops counting there if recording
+  stops. Served by `/api/spill-history` for each outfall row's "5 spills in
+  the last 30 days" line and its calendar popup.
 
 `/api/risk-history` returns the recorded spills as one `RiskHistoryDay` per
 London day, reading the months back by name (never a list - that is a
@@ -354,15 +369,14 @@ the record uses the gitignored `data/risk-history/` folder.
 
 Canonical names live in `lib/storageKeys.ts`.
 
-| Key                            | Value                                                      |
-| ------------------------------ | ---------------------------------------------------------- |
-| `themeMode`                    | `"light"` \| `"dark"` \| `"system"` (read/written by MUI)  |
-| `rainfallRange`                | `"forecast"` \| `"1h"` \| `"8h"` \| `"24h"` \| `"7d"`      |
-| `severnwatch_csoData`          | Last successful `/api/sewage` response                     |
-| `severnwatch_rainfallData`     | Last successful `/api/rainfall` response                   |
-| `severnwatch_waterQualityData` | Last successful `/api/water-quality` response              |
-| `sampleHistoryIndicator`       | `"eColi"` \| `"enterococci"`                               |
-| `disclaimerAccepted`           | `DISCLAIMER_VERSION` last accepted in the first-run pop-up |
+| Key                            | Value                                                     |
+| ------------------------------ | --------------------------------------------------------- |
+| `themeMode`                    | `"light"` \| `"dark"` \| `"system"` (read/written by MUI) |
+| `rainfallRange`                | `"forecast"` \| `"1h"` \| `"8h"` \| `"24h"` \| `"7d"`     |
+| `severnwatch_csoData`          | Last successful `/api/sewage` response                    |
+| `severnwatch_rainfallData`     | Last successful `/api/rainfall` response                  |
+| `severnwatch_waterQualityData` | Last successful `/api/water-quality` response             |
+| `sampleHistoryIndicator`       | `"eColi"` \| `"enterococci"`                              |
 
 ---
 

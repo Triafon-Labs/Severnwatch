@@ -1,7 +1,7 @@
 # Citizen science water quality samples
 
-The Latest Sample and Sample History cards, and the sample factor in the
-headline pollution risk, are built from Surfers Against Sewage's "Water Quality Surveys" CSV export.
+The Latest Sample and Sample History cards, and the Latest Sample tile on
+At a Glance, are built from Surfers Against Sewage's "Water Quality Surveys" CSV export.
 SAS have no public API for it, so each week's export is added by hand.
 
 ## Adding new results

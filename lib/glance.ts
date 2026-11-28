@@ -1,0 +1,81 @@
+import {
+  CsoResponse,
+  RainfallResponse,
+  RiverFlowReading,
+  WaterQualityResponse,
+  WaterQualitySample,
+} from "@/types";
+import { CATCHMENT_WAYPOINTS } from "@/lib/config";
+import { SampleBand, bandForSample, sampleTimeMs } from "@/lib/waterQuality";
+
+// What the At a Glance card and the share button report: things measured or
+// observed, with no verdict drawn from them. Pure, so the two can't disagree.
+//
+// It replaced a High/Raised/Low "pollution risk" that was worked out from
+// these same readings plus estimated travel times and rain thresholds. An
+// estimate on a green slab read as "safe", which it couldn't promise; the
+// facts below can be checked against their sources.
+
+const REACH = new Set(
+  CATCHMENT_WAYPOINTS.filter((w) => w.isReach).map((w) => w.name)
+);
+
+export interface GlanceFacts {
+  monitored: number;
+  // Overflows discharging now, in the paddled reach (Bevere to Diglis) and
+  // above it.
+  spillingInWorcester: number;
+  spillingUpstream: number;
+  // Overflows that spilled in the last 48 hours, including any spilling
+  // now - the Recent and Discharging states (SEWAGE_RECENT_SPILL_HOURS).
+  spilled48h: number;
+  // Worcester monitors not reporting: a spill there couldn't be seen.
+  offlineInWorcester: number;
+  // Mean of the EA gauges' trailing 24 h totals, mm. Null with no gauges.
+  rain24hMm: number | null;
+  gaugeCount: number;
+  flowBewdley: RiverFlowReading | null;
+  sample: WaterQualitySample | null;
+  sampleBand: SampleBand | null;
+  sampleMs: number | null;
+}
+
+export const glanceFacts = (
+  cso: CsoResponse | null,
+  rainfall: RainfallResponse | null,
+  waterQuality: WaterQualityResponse | null
+): GlanceFacts => {
+  const outfalls = cso?.outfalls ?? [];
+  const ongoing = outfalls.filter((o) => o.state === "Ongoing");
+  const spillingInWorcester = ongoing.filter((o) =>
+    REACH.has(o.waypointName)
+  ).length;
+  const gauges = rainfall?.gauges ?? [];
+  const sample = waterQuality?.samples.at(-1) ?? null;
+  return {
+    monitored: outfalls.length,
+    spillingInWorcester,
+    spillingUpstream: ongoing.length - spillingInWorcester,
+    spilled48h: outfalls.filter(
+      (o) => o.state === "Ongoing" || o.state === "Recent"
+    ).length,
+    offlineInWorcester: outfalls.filter(
+      (o) => o.state === "Offline" && REACH.has(o.waypointName)
+    ).length,
+    rain24hMm: gauges.length
+      ? Math.round(
+          (gauges.reduce((sum, g) => sum + g.last24hTotalMm, 0) /
+            gauges.length) *
+            10
+        ) / 10
+      : null,
+    gaugeCount: gauges.length,
+    flowBewdley: rainfall?.flowBewdley ?? null,
+    sample,
+    sampleBand: sample ? bandForSample(sample) : null,
+    sampleMs: sample ? sampleTimeMs(sample) : null,
+  };
+};
+
+export const plural = (n: number, word: string) =>
+  `${n} ${word}${n === 1 ? "" : "s"}`;

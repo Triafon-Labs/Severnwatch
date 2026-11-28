@@ -10,8 +10,9 @@ export interface CsoOutfall {
   state: CsoState;
   watercourse: string;
   // Reverse-geocoded place name (e.g. "Hallow, Worcester") - the feed
-  // itself has no human-readable site name, only an opaque id. Only
-  // resolved for Ongoing/Recent outfalls (see route.ts); null otherwise.
+  // itself has no human-readable site name, only an opaque id. Null until
+  // lib/sewage.ts has looked it up: spilling outfalls first, the rest a
+  // few per rebuild.
   locationName: string | null;
   latitude: number;
   longitude: number;
@@ -59,9 +60,18 @@ export interface RainfallForecastPoint {
   valueMm: number; // forecast rainfall for this hour (mm/hr)
 }
 
+// The latest flow at an EA flow gauge.
+export interface RiverFlowReading {
+  valueM3s: number;
+  dateTime: string; // ISO, when the gauge took it
+}
+
 export interface RainfallResponse {
   gauges: RainfallGaugeData[];
   forecast: RainfallForecastPoint[];
+  // River Severn at Bewdley (lib/riverFlow.ts). Null when the gauge
+  // couldn't be read; absent from responses saved by older versions.
+  flowBewdley?: RiverFlowReading | null;
   asOf: string; // ISO timestamp - when this data was fetched from source
 }
 
@@ -134,30 +144,13 @@ export type UploadResponse =
 
 // --- Risk history (lib/riskHistory.ts) ---
 
-export type RiskLevel = "high" | "raised" | "low";
-
-// What the app said at one moment, kept hourly in the Blob store. Field
-// names are spelled out rather than abbreviated: a month is ~100 KB either
-// way, and the files are meant to be read by a person later.
+// When the recorder ran, one per clock hour. It used to hold the High/Raised/
+// Low risk the app showed, and the readings behind it; that verdict is gone
+// (lib/glance.ts), so only the time is kept, which marks the hour as
+// recorded. Months recorded before still carry the old fields, which
+// nothing reads.
 export interface RiskSnapshot {
-  at: string; // ISO time the snapshot was taken
-  // The headline the Pollution Risk card showed.
-  level: RiskLevel;
-  // The same, worked out from spills and rain alone - without the latest
-  // sample, which can itself raise the headline. This is the one to hold
-  // against later samples: `level` after a Poor sample is High because of
-  // that sample, which would be marking the model's homework with its own
-  // answer.
-  modelLevel: RiskLevel;
-  spillsInReach: number; // discharging in the Worcester reach
-  recentSpills: number; // every other spill still counted
-  spillMinutes: number; // total time those overflows ran
-  offlineInReach: number;
-  rainRisk: boolean; // the rain factor was on
-  rainMm6h: number | null; // wettest gauge, last 6 hours
-  // River Severn at Bewdley, m3/s. Not used by the risk today - kept so
-  // travel times can later be checked against flow.
-  flowBewdley: number | null;
+  at: string; // ISO
 }
 
 // One London calendar day of rain and spills, as measured. Kept beside the
@@ -173,10 +166,35 @@ export interface DayRecord {
   spillOutfalls: number;
 }
 
+// One spill at one overflow, as recorded from the feed (lib/spillHistory.ts).
+export interface SpillEvent {
+  start: string; // ISO
+  end: string | null; // ISO; null while it was still running when last seen
+  // When a still-running spill was last seen running. Absent once it ends.
+  seenAt?: string;
+}
+
 // A month's file in the store.
 export interface RiskHistoryMonth {
   snapshots: RiskSnapshot[]; // oldest first, one per clock hour
   days: Record<string, DayRecord>; // by London date, "2026-11-16"
+  // Each overflow's spills seen this month, by outfall id, oldest first.
+  // Absent from months recorded before it existed.
+  spills: Record<string, SpillEvent[]>;
+  // When this month's file first recorded spills. Snapshots and days go
+  // back further than spill recording does, so the spill history dates
+  // itself by this rather than by the first snapshot - otherwise every
+  // overflow would read "0 spills" for months nothing was recorded.
+  spillsSince?: string;
+}
+
+// /api/spill-history: every overflow's recorded spills.
+export interface SpillHistoryResponse {
+  outfalls: Record<string, SpillEvent[]>; // by outfall id, oldest first
+  // The first recording kept, so a reader can tell "no spills" from "not
+  // recorded yet". Null with nothing recorded.
+  since: string | null;
+  asOf: string;
 }
 
 // One recorded London calendar day, as the history chart reads it.

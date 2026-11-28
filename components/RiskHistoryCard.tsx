@@ -1,5 +1,6 @@
 "use client";
 
+import { BEWDLEY_MEAN_FLOW_M3S } from "@/lib/config";
 import { useMemo, useState } from "react";
 import {
   Box,
@@ -59,7 +60,8 @@ import { m3Spring, spring, springTransition } from "@/lib/m3-palette";
 // A sample is set against the three days before it - its own day and the
 // three before for spills, which are recorded by the day. Not a week: what
 // fell six days ago has long gone past and would only blur the picture.
-// Roughly a spill's travel time down plus the 48 h it lingers.
+// Roughly the time a spill's water takes to come down, plus the 48 h it
+// lingers.
 const DAYS_BEFORE = 3;
 
 const PLOT_HEIGHT = 200;
@@ -111,9 +113,8 @@ interface MeasureUi {
 }
 
 const WET_SPELL_MM = 10;
-// Bewdley's long-term mean flow, m3/s (see plumeTravelHours in
-// lib/config.ts): above it, the river is running higher than usual.
-const MEAN_FLOW_M3S = 62;
+// Above Bewdley's long-term mean flow, the river is running higher than usual.
+const MEAN_FLOW_M3S = BEWDLEY_MEAN_FLOW_M3S;
 
 const MEASURE_UI: Record<Measure, MeasureUi> = {
   rain: {

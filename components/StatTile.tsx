@@ -5,7 +5,7 @@ import { Box, Paper, Typography } from "@mui/material";
 
 // A labelled figure: icon and label, the value in medium-weight body text,
 // and an optional line beneath. The one tile for the rainfall gauges and
-// period totals and the pollution risk's factors, so every "what is it, how
+// period totals and the At a Glance facts, so every "what is it, how
 // much" reading on the page has the same shape. Paddlecheck's tile, kept
 // identical so the two apps' readings look alike side by side.
 export const tileSx = {

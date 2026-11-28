@@ -59,7 +59,7 @@ const GAUGE_BEHIND_MS = HOUR_MS;
 
 // A gauge's own day of rain, with its newest reading beneath. The reading's
 // age only when this gauge has fallen behind the others: how far behind the
-// gauges are as a whole is the Rain dot under Pollution Risk, and the same
+// gauges are as a whole is the Rain dot under Data Sources, and the same
 // "20 min ago" on all three rows only repeated it. Never a fixed "in the
 // last 15 min", which this once claimed for a gauge that had stopped
 // reporting hours before.
