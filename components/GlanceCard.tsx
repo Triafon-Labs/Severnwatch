@@ -20,7 +20,7 @@ import CloudOffIcon from "@mui/icons-material/CloudOff";
 import { useSevernContext } from "@/lib/SevernDataContext";
 import { showSkeletonFor } from "@/lib/hooks";
 import { useNowTicking } from "@/lib/useNowTicking";
-import { BEWDLEY_MEAN_FLOW_M3S, GLANCE_NOTE } from "@/lib/config";
+import { BEWDLEY_MEAN_FLOW_M3S } from "@/lib/config";
 import { glanceFacts, plural } from "@/lib/glance";
 import { statusChipSx } from "@/lib/csoStatus";
 import {
@@ -210,10 +210,6 @@ const GlanceCard: React.FC = () => {
               )}
 
               <SpillWeekStrip />
-
-              <Typography variant="caption" color="text.secondary">
-                {GLANCE_NOTE}
-              </Typography>
             </Stack>
           </Grow>
         )}

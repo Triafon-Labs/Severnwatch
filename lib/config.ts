@@ -15,15 +15,10 @@ export const APP_NAME = "Severnwatch";
 export const APP_DESCRIPTION =
   "River Severn water quality and rainfall conditions at Worcester";
 
-// In Settings -> Info -> About. The app gives facts rather than advice, so
-// there's no first-run pop-up any more; a one-line note under At a Glance
-// (GLANCE_NOTE) keeps the point in sight instead.
+// At the foot of Settings -> Info -> About. The app gives facts rather than
+// advice, so there's no first-run pop-up for it.
 export const DISCLAIMER =
   "Severnwatch is an unofficial guide. It shows spill reports, rainfall, river flow and volunteer samples as they are published, so it can't promise the water is clean: outfalls without a monitor never show up, and monitors can be offline or wrong. Please use your own judgement before going in or on the river.";
-
-// The line under At a Glance: what the facts above it aren't.
-export const GLANCE_NOTE =
-  "Facts as published, not a safety rating. Overflows without a monitor don't show here.";
 
 export const LOCATION_NAME = "Worcester";
 export const LATITUDE = 52.2;
