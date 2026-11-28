@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.0.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v1.2.0...severnwatch-v2.0.0) (2026-11-28)
+
+### Documentation
+
+* mark the switch to facts only as 2.0.0 ([#22](https://github.com/Triafon-Labs/Severnwatch/issues/22)) ([16eec32](https://github.com/Triafon-Labs/Severnwatch/commit/16eec32826c51bca7e845d678a341d94879eeaab))
+
 ## [1.2.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v1.1.0...severnwatch-v1.2.0) (2026-11-28)
 
 > The switch from a High/Raised/Low pollution risk to facts only. It was a
