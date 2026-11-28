@@ -17,6 +17,7 @@ import RiverSchematic, {
   RiverSchematicSkeleton,
 } from "@/components/RiverSchematic";
 import { springTransition } from "@/lib/m3-palette";
+import SpillWeekStrip from "@/components/SpillWeekStrip";
 import { CSO_STATE_ORDER, CSO_STATE_UI, statusChipSx } from "@/lib/csoStatus";
 import { CsoOutfall, CsoState } from "@/types";
 
@@ -129,6 +130,7 @@ const CsoListCard: React.FC = () => {
               {outfalls.length > 0 && (
                 <>
                   <OutfallSummary outfalls={outfalls} />
+                  <SpillWeekStrip />
                   <RiverSchematic outfalls={outfalls} />
                 </>
               )}
