@@ -173,10 +173,30 @@ export interface DayRecord {
   spillOutfalls: number;
 }
 
+// One spill at one overflow, as recorded from the feed (lib/spillHistory.ts).
+export interface SpillEvent {
+  start: string; // ISO
+  end: string | null; // ISO; null while it was still running when last seen
+  // When a still-running spill was last seen running. Absent once it ends.
+  seenAt?: string;
+}
+
 // A month's file in the store.
 export interface RiskHistoryMonth {
   snapshots: RiskSnapshot[]; // oldest first, one per clock hour
   days: Record<string, DayRecord>; // by London date, "2026-11-16"
+  // Each overflow's spills seen this month, by outfall id, oldest first.
+  // Absent from months recorded before it existed.
+  spills: Record<string, SpillEvent[]>;
+}
+
+// /api/spill-history: every overflow's recorded spills.
+export interface SpillHistoryResponse {
+  outfalls: Record<string, SpillEvent[]>; // by outfall id, oldest first
+  // The first recording kept, so a reader can tell "no spills" from "not
+  // recorded yet". Null with nothing recorded.
+  since: string | null;
+  asOf: string;
 }
 
 // One recorded London calendar day, as the history chart reads it.

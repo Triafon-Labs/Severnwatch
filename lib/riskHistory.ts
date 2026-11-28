@@ -162,7 +162,7 @@ export const mergeDayRecords = (
 // A month's file back into its parts. Anything unreadable is treated as
 // empty rather than thrown: the recorder must be able to carry on.
 export const parseMonth = (text: string | null): RiskHistoryMonth => {
-  const empty: RiskHistoryMonth = { snapshots: [], days: {} };
+  const empty: RiskHistoryMonth = { snapshots: [], days: {}, spills: {} };
   if (!text) return empty;
   try {
     const parsed = JSON.parse(text) as Partial<RiskHistoryMonth> | null;
@@ -170,6 +170,8 @@ export const parseMonth = (text: string | null): RiskHistoryMonth => {
     return {
       snapshots: Array.isArray(parsed.snapshots) ? parsed.snapshots : [],
       days: parsed.days && typeof parsed.days === "object" ? parsed.days : {},
+      spills:
+        parsed.spills && typeof parsed.spills === "object" ? parsed.spills : {},
     };
   } catch {
     return empty;
