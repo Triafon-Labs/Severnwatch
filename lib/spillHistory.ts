@@ -125,6 +125,17 @@ export const spillsDiffer = (
   return strip(a) !== strip(b);
 };
 
+// The spills that ran at some point after recording began. The first
+// recording also sees spills that had already finished (a spill stays in the
+// feed as Recent for 48 hours), but before `since` the history has only each
+// overflow's latest spill, not all of them - so counting those would mean a
+// popup saying "1 spill recorded since" a date it ended before.
+export const spillsSinceRecording = (
+  events: SpillEvent[],
+  sinceMs: number,
+  now: number
+): SpillEvent[] => events.filter((event) => spillEndMs(event, now) >= sinceMs);
+
 // Spills that ran at some point in [fromMs, now], and their minutes inside it.
 export const spillsInWindow = (
   events: SpillEvent[],

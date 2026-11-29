@@ -17,6 +17,7 @@ import {
   isStillSpilling,
   spillEndMs,
   spillMinutesByDay,
+  spillsInWindow,
 } from "@/lib/spillHistory";
 import { formatDuration } from "@/lib/format";
 import { formatLondonDate, getLondonHHMM, londonDayKey } from "@/lib/time";
@@ -193,7 +194,9 @@ const SpillHistoryDialog: React.FC<{
   const firstDay = londonDayKey(Date.parse(since));
   const today = londonDayKey(now);
   const months = monthsBetween(firstDay.slice(0, 7), today.slice(0, 7));
-  const totalMinutes = Object.values(minutesByDay).reduce((a, b) => a + b, 0);
+  // Minutes from `since` on, as the row counts them, so a spill that began
+  // before recording did gives both the same total.
+  const totalMinutes = spillsInWindow(events, Date.parse(since), now).minutes;
   const newestFirst = [...events].reverse();
   const sinceText = formatLondonDate(Date.parse(since), {
     withWeekday: false,
