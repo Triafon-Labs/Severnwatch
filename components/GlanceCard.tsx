@@ -21,7 +21,7 @@ import CloudOffIcon from "@mui/icons-material/CloudOff";
 import { useSevernContext } from "@/lib/SevernDataContext";
 import { showSkeletonFor } from "@/lib/hooks";
 import { useNowTicking } from "@/lib/useNowTicking";
-import { BAND_LABEL, levelBand } from "@/lib/river";
+import { BAND_LABEL, formatChange, levelBand } from "@/lib/river";
 import { glanceFacts, plural } from "@/lib/glance";
 import { statusChipSx } from "@/lib/csoStatus";
 import {
@@ -54,6 +54,20 @@ const readingTime = (iso: string, now: number): string | null => {
     ? `at ${getLondonHHMM(new Date(ms))}`
     : null;
 };
+
+// A tile's detail as separate lines - the change over the trend's hours,
+// then where and how it stands - rather than one run-on line.
+const Lines: React.FC<{ lines: (string | false | null | undefined)[] }> = ({
+  lines,
+}) => (
+  <>
+    {lines.filter(Boolean).map((line) => (
+      <Box component="span" key={line as string} sx={{ display: "block" }}>
+        {line}
+      </Box>
+    ))}
+  </>
+);
 
 const GlanceCard: React.FC = () => {
   const data = useSevernContext();
@@ -161,15 +175,24 @@ const GlanceCard: React.FC = () => {
                       ? `${level.value.toFixed(2)} m${level.trend ? `, ${level.trend}` : ""}`
                       : "No reading"
                   }
-                  detail={[
-                    "Worcester",
-                    level &&
-                      levelBand(level) &&
-                      `${BAND_LABEL[levelBand(level)!]} (${level.typicalRange!.low.toFixed(2)}–${level.typicalRange!.high.toFixed(2)} m)`,
-                    level && readingTime(level.dateTime, now),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  detail={
+                    <Lines
+                      lines={[
+                        level &&
+                          typeof level.change === "number" &&
+                          formatChange(level.change, "m", 2),
+                        [
+                          "Worcester",
+                          level &&
+                            levelBand(level) &&
+                            `${BAND_LABEL[levelBand(level)!]} (${level.typicalRange!.low.toFixed(2)}–${level.typicalRange!.high.toFixed(2)} m)`,
+                          level && readingTime(level.dateTime, now),
+                        ]
+                          .filter(Boolean)
+                          .join(" · "),
+                      ]}
+                    />
+                  }
                 />
                 <StatTile
                   icon={<SpeedIcon />}
@@ -179,12 +202,18 @@ const GlanceCard: React.FC = () => {
                       ? `${Math.round(flow.value)} m³/s${flow.trend ? `, ${flow.trend}` : ""}`
                       : "No reading"
                   }
-                  detail={[
-                    "At Bewdley",
-                    flow && readingTime(flow.dateTime, now),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  detail={
+                    <Lines
+                      lines={[
+                        flow &&
+                          typeof flow.change === "number" &&
+                          formatChange(flow.change, "m³/s", 0),
+                        ["At Bewdley", flow && readingTime(flow.dateTime, now)]
+                          .filter(Boolean)
+                          .join(" · "),
+                      ]}
+                    />
+                  }
                 />
                 <StatTile
                   icon={<WaterDropIcon />}

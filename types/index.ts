@@ -70,6 +70,9 @@ export interface RiverReading {
   value: number;
   dateTime: string; // ISO, when the gauge took it
   trend: RiverTrend | null; // null with nothing old enough to compare
+  // The change behind `trend`, over the same hours (lib/river.ts), in the
+  // reading's own unit. Absent from responses saved before it existed.
+  change?: number | null;
   // The EA's typical range for the gauge, which GOV.UK's river levels
   // service calls Low / Normal / High against. Published for levels only.
   typicalRange: { low: number; high: number } | null;

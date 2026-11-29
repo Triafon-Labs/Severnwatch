@@ -208,15 +208,15 @@ public/                 Static assets – icons, favicon, sw.js (offline shell)
 
 ## Data Sources
 
-| Data                          | Source                                                                                     | Notes                                                    |
-| ----------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| CSO spill status              | Severn Trent Water Storm Overflow Activity feed (public ArcGIS FeatureServer)              | No key; filtered to the catchment corridor               |
-| Outfall place names           | Nominatim reverse geocoding                                                                | Ongoing/Recent only, capped; cached 30 days              |
-| Rainfall                      | Environment Agency real-time rainfall network (`environment.data.gov.uk/flood-monitoring`) | 15-min readings, three gauges                            |
-| Rainfall forecast             | Open-Meteo `api.open-meteo.com/v1/forecast`                                                | Single point for Worcester, not per-gauge                |
-| River level and flow          | EA flood-monitoring: Worcester (Barbourne) level, station 2642; Bewdley flow, station 2001 | Latest + 2 h trend, with the rainfall; no Worcester flow |
-| Rain and flow before samples  | EA Hydrology API (`environment.data.gov.uk/hydrology`), three gauges + Bewdley flow        | 15-min history; fetched at build, for the history chart  |
-| Citizen science water quality | SAS CSV export, uploaded via `/upload` (Vercel Blob)                                       | No API; uploaded by hand. Static, rebuilt per upload     |
+| Data                          | Source                                                                                     | Notes                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| CSO spill status              | Severn Trent Water Storm Overflow Activity feed (public ArcGIS FeatureServer)              | No key; filtered to the catchment corridor                          |
+| Outfall place names           | Nominatim reverse geocoding                                                                | Ongoing/Recent only, capped; cached 30 days                         |
+| Rainfall                      | Environment Agency real-time rainfall network (`environment.data.gov.uk/flood-monitoring`) | 15-min readings, three gauges                                       |
+| Rainfall forecast             | Open-Meteo `api.open-meteo.com/v1/forecast`                                                | Single point for Worcester, not per-gauge                           |
+| River level and flow          | EA flood-monitoring: Worcester (Barbourne) level, station 2642; Bewdley flow, station 2001 | Latest + 8 h change and trend, with the rainfall; no Worcester flow |
+| Rain and flow before samples  | EA Hydrology API (`environment.data.gov.uk/hydrology`), three gauges + Bewdley flow        | 15-min history; fetched at build, for the history chart             |
+| Citizen science water quality | SAS CSV export, uploaded via `/upload` (Vercel Blob)                                       | No API; uploaded by hand. Static, rebuilt per upload                |
 
 ---
 

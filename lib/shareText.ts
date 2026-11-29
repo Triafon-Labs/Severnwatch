@@ -1,6 +1,6 @@
 import { CsoResponse, RainfallResponse, WaterQualityResponse } from "@/types";
 import { APP_NAME } from "@/lib/config";
-import { BAND_LABEL, levelBand } from "@/lib/river";
+import { BAND_LABEL, formatChange, levelBand } from "@/lib/river";
 import { glanceFacts, plural } from "@/lib/glance";
 import { SAMPLE_BAND_UI, SampleBand } from "@/lib/waterQuality";
 import { formatDaysAgo, formatLondonDate, londonDaysAgo } from "@/lib/time";
@@ -13,6 +13,12 @@ const SAMPLE_DOT: Record<SampleBand, string> = {
   excellent: "🟢",
   good: "🟢",
   poor: "🔴",
+};
+
+// " (+0.21 m in 8h, normal)", or nothing with no parts.
+const bracket = (parts: (string | false | null | undefined)[]) => {
+  const present = parts.filter(Boolean);
+  return present.length ? ` (${present.join(", ")})` : "";
 };
 
 export const buildShareText = (
@@ -58,14 +64,22 @@ export const buildShareText = (
     lines.push(
       `📏 River level in Worcester: ${level.value.toFixed(2)} m` +
         (level.trend ? `, ${level.trend}` : "") +
-        (band ? ` (${BAND_LABEL[band].toLowerCase()})` : "")
+        bracket([
+          typeof level.change === "number" &&
+            formatChange(level.change, "m", 2),
+          band && BAND_LABEL[band].toLowerCase(),
+        ])
     );
   }
   const flow = facts.flowBewdley;
   if (flow) {
     lines.push(
       `🌊 Upstream flow at Bewdley: ${Math.round(flow.value)} m³/s` +
-        (flow.trend ? `, ${flow.trend}` : "")
+        (flow.trend ? `, ${flow.trend}` : "") +
+        bracket([
+          typeof flow.change === "number" &&
+            formatChange(flow.change, "m³/s", 0),
+        ])
     );
   }
 

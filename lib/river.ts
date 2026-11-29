@@ -23,12 +23,15 @@ const BEWDLEY_FLOW_STATION = "2001";
 
 const HOUR_MS = 60 * 60 * 1000;
 // The trend compares the latest reading with the one nearest this long
-// before it - long enough to see past the gauge's own noise, short enough
-// to say what the river is doing now.
-const TREND_SPAN_MS = 2 * HOUR_MS;
+// before it. 8 hours, as Paddlecheck's river level trend, so the two apps
+// mean the same thing by "rising". Replaying a week of readings, it was
+// also steadier on Bewdley's flow than a 2-hour span, which flickered
+// rising-steady-rising at the start of a rise.
+export const TREND_HOURS = 8;
+const TREND_SPAN_MS = TREND_HOURS * HOUR_MS;
 // Read back a little further than the span, so a late or missing reading
 // still leaves one to compare with.
-const READ_BACK_MS = 4 * HOUR_MS;
+const READ_BACK_MS = (TREND_HOURS + 2) * HOUR_MS;
 
 interface Reading {
   ms: number;
@@ -60,26 +63,47 @@ const fetchReadings = async (
     .sort((a, b) => b.ms - a.ms); // newest first
 };
 
-// Rising, falling or steady over TREND_SPAN_MS: the latest reading against
-// the one nearest the span before it. Null when there's nothing old enough
-// to compare with. `steadyWithin` is the change that still counts as steady.
+// The change over TREND_SPAN_MS - the latest reading against the one nearest
+// the span before it - and whether that's rising, falling or steady. Both
+// null when there's nothing old enough to compare with. `steadyWithin` is
+// the change that still counts as steady.
 const trendOf = (
   readings: Reading[],
   steadyWithin: (latest: number) => number
-): RiverTrend | null => {
+): { trend: RiverTrend | null; change: number | null } => {
   const [latest] = readings;
-  if (!latest) return null;
+  const none = { trend: null, change: null };
+  if (!latest) return none;
   const target = latest.ms - TREND_SPAN_MS;
   const earlier = readings
     .filter((r) => r.ms <= latest.ms - TREND_SPAN_MS / 2)
     .sort((a, b) => Math.abs(a.ms - target) - Math.abs(b.ms - target))[0];
-  if (!earlier) return null;
+  if (!earlier) return none;
   const change = latest.value - earlier.value;
-  if (Math.abs(change) <= steadyWithin(latest.value)) return "steady";
-  return change > 0 ? "rising" : "falling";
+  return {
+    change,
+    trend:
+      Math.abs(change) <= steadyWithin(latest.value)
+        ? "steady"
+        : change > 0
+          ? "rising"
+          : "falling",
+  };
 };
 
 const round = (n: number, dp: number) => Math.round(n * 10 ** dp) / 10 ** dp;
+
+const trendWithChange = (
+  t: { trend: RiverTrend | null; change: number | null },
+  dp: number
+) => ({
+  trend: t.trend,
+  change: t.change === null ? null : round(t.change, dp),
+});
+
+// "+0.21 m in 8h", "−4 m³/s in 8h" - the change behind a trend word.
+export const formatChange = (change: number, unit: string, dp: number) =>
+  `${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(dp)} ${unit} in ${TREND_HOURS}h`;
 
 // Worcester's level, with the EA's typical range for it.
 export const fetchWorcesterLevel = async (
@@ -101,8 +125,13 @@ export const fetchWorcesterLevel = async (
     return {
       value: round(latest.value, 2),
       dateTime: new Date(latest.ms).toISOString(),
-      // 2 cm: the gauge wanders by a centimetre between readings.
-      trend: trendOf(readings, () => 0.02),
+      // 5 cm in 8 hours. Paddlecheck uses 10 cm, but the Severn at
+      // Worcester is held up by Diglis weir and moves slowly: a 24 cm rise
+      // over a day only crossed 10 cm in 8 hours halfway through.
+      ...trendWithChange(
+        trendOf(readings, () => 0.05),
+        2
+      ),
       typicalRange:
         typeof low === "number" && typeof high === "number"
           ? { low, high }
@@ -128,9 +157,12 @@ export const fetchBewdleyFlow = async (
     return {
       value: round(latest.value, 1),
       dateTime: new Date(latest.ms).toISOString(),
-      // 5%: flow is a rating-curve estimate, and small changes in level
+      // 10%: flow is a rating-curve estimate, and small changes in level
       // swing it by a few percent.
-      trend: trendOf(readings, (v) => v * 0.05),
+      ...trendWithChange(
+        trendOf(readings, (v) => v * 0.1),
+        1
+      ),
       typicalRange: null,
     };
   } catch {
