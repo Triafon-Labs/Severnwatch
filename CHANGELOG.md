@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.5.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v2.4.0...severnwatch-v2.5.0) (2026-11-29)
+
+### Features
+
+* move everything location-specific into a location file ([#28](https://github.com/Triafon-Labs/Severnwatch/issues/28)) ([f1b0552](https://github.com/Triafon-Labs/Severnwatch/commit/f1b055287dbfa202df8c9155ac5799a92c7a0fe2))
+
 ## [2.4.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v2.3.0...severnwatch-v2.4.0) (2026-11-29)
 
 ### Features
