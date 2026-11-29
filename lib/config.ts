@@ -323,9 +323,13 @@ export const API_ENDPOINTS = {
 export const OPEN_METEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast";
 export const RAINFALL_FORECAST_HOURS = 48;
 
-// The River Severn's long-term mean flow at Bewdley, m3/s - what the At a
-// Glance card and the Rain vs Water Quality chart call "average".
-export const BEWDLEY_MEAN_FLOW_M3S = 62;
+// The highest Bewdley flow in a typical 3 days, m3/s: the median of the
+// 3-day peak of daily mean flows, 2006-2026 (EA Hydrology). The Rain vs
+// Water Quality chart's River view splits samples on it, since it plots
+// each sample's 72-hour peak. It used to split on the long-term mean,
+// 62 m3/s, but floods drag the mean far above a typical day (35) - only
+// about a third of 3-day spells ever passed it.
+export const BEWDLEY_TYPICAL_PEAK_FLOW_M3S = 40;
 
 // --- Severn Trent public storm overflow map (attribution link) ---
 export const SEVERN_TRENT_MAP_URL =
@@ -376,6 +380,10 @@ export interface UsefulLink {
 }
 
 export const USEFUL_LINKS: UsefulLink[] = [
+  {
+    name: "River Severn level at Worcester (Barbourne)",
+    url: "https://check-for-flooding.service.gov.uk/station/2092",
+  },
   { name: "Severn Trent Storm Overflow Map", url: SEVERN_TRENT_MAP_URL },
   { name: "Surfers Against Sewage Water Quality Map", url: SAS_MAP_URL },
   { name: "Environment Agency Rainfall Data", url: EA_RAINFALL_DOCS_URL },

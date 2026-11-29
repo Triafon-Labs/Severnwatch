@@ -1,6 +1,6 @@
 "use client";
 
-import { BEWDLEY_MEAN_FLOW_M3S } from "@/lib/config";
+import { BEWDLEY_TYPICAL_PEAK_FLOW_M3S } from "@/lib/config";
 import { useMemo, useState } from "react";
 import {
   Box,
@@ -113,8 +113,9 @@ interface MeasureUi {
 }
 
 const WET_SPELL_MM = 10;
-// Above Bewdley's long-term mean flow, the river is running higher than usual.
-const MEAN_FLOW_M3S = BEWDLEY_MEAN_FLOW_M3S;
+// Above a typical 3-day peak at Bewdley, the river is running higher than
+// usual (see BEWDLEY_TYPICAL_PEAK_FLOW_M3S).
+const TYPICAL_FLOW_M3S = BEWDLEY_TYPICAL_PEAK_FLOW_M3S;
 
 const MEASURE_UI: Record<Measure, MeasureUi> = {
   rain: {
@@ -159,12 +160,15 @@ const MEASURE_UI: Record<Measure, MeasureUi> = {
     detail: (x) =>
       `River peaked at ${Math.round(x)} m³/s in the ${DAYS_BEFORE} days before`,
     minScale: 100,
-    cut: MEAN_FLOW_M3S,
+    cut: TYPICAL_FLOW_M3S,
     moreTile: {
       label: "High River",
-      detail: `Over ${MEAN_FLOW_M3S} m³/s, its average`,
+      detail: `Over ${TYPICAL_FLOW_M3S} m³/s, above usual`,
     },
-    lessTile: { label: "Low River", detail: `${MEAN_FLOW_M3S} m³/s or less` },
+    lessTile: {
+      label: "Low River",
+      detail: `${TYPICAL_FLOW_M3S} m³/s or less`,
+    },
   },
 };
 
