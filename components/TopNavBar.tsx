@@ -20,7 +20,7 @@ import { useSevernContext } from "@/lib/SevernDataContext";
 import { OFFLINE_NO_CACHE_ERROR } from "@/lib/hooks";
 import { useFreshness } from "@/lib/useFreshness";
 import { collapseMotion } from "@/lib/m3-palette";
-import { APP_NAME } from "@/lib/config";
+import { APP_NAME, LOCATION_NAME } from "@/lib/config";
 import { buildShareText } from "@/lib/shareText";
 
 // Filled with the saturated accent rather than the tonal container pair.
@@ -162,23 +162,32 @@ const TopNavBar: React.FC = () => {
             <Image
               src="/favicon.svg"
               alt={`${APP_NAME} logo`}
-              width={40}
-              height={40}
+              width={44}
+              height={44}
               style={{ flexShrink: 0 }}
             />
-            {/* The name alone. The "Updated" line moved into the Water
-                Quality Status card, as Paddlecheck moved its own into the
-                status card: it says when the headline was worked out, so it
-                belongs beside it, and the banners above take over once the
-                data is stale or an update has failed. */}
-            <Typography
-              variant="h6"
-              noWrap
-              sx={{ fontWeight: 600, lineHeight: 1.2, minWidth: 0 }}
-              color="text.primary"
-            >
-              {APP_NAME}
-            </Typography>
+            {/* "Worcester" over the name, as Paddlecheck puts its club's
+                name over its own: the app covers one stretch of the Severn,
+                not the whole river, and says so before anything else. */}
+            <Box sx={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                noWrap
+                sx={{ lineHeight: 1.5, fontWeight: 600 }}
+              >
+                {LOCATION_NAME}
+              </Typography>
+              <Typography
+                variant="h6"
+                noWrap
+                // A step down from h6's 1.25rem, under the place name.
+                sx={{ fontWeight: 600, lineHeight: 1.25, fontSize: "1.125rem" }}
+                color="text.primary"
+              >
+                {APP_NAME}
+              </Typography>
+            </Box>
           </Box>
           <Box sx={{ display: "flex", flexShrink: 0 }}>
             <IconButton onClick={handleShare} aria-label="share">
