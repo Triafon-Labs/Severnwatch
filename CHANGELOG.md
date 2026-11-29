@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.4.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v2.3.0...severnwatch-v2.4.0) (2026-11-29)
+
+### Features
+
+* collapsible spill table, and drop spills from before recording began ([#27](https://github.com/Triafon-Labs/Severnwatch/issues/27)) ([a5d8fb6](https://github.com/Triafon-Labs/Severnwatch/commit/a5d8fb663d53db8ffb3a41af906f27e9c23e53e1))
+
 ## [2.3.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v2.2.0...severnwatch-v2.3.0) (2026-11-29)
 
 ### Features
