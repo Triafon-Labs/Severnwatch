@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.1.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v2.0.0...severnwatch-v2.1.0) (2026-11-29)
+
+### Features
+
+* show Worcester's river level and both readings' trends ([#23](https://github.com/Triafon-Labs/Severnwatch/issues/23)) ([78164b0](https://github.com/Triafon-Labs/Severnwatch/commit/78164b081eb932f2fd6e5e9339367826f278e503))
+
 ## [2.0.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v1.2.0...severnwatch-v2.0.0) (2026-11-28)
 
 ### Documentation
