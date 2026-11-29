@@ -1,7 +1,7 @@
 import {
   CsoResponse,
   RainfallResponse,
-  RiverFlowReading,
+  RiverReading,
   WaterQualityResponse,
   WaterQualitySample,
 } from "@/types";
@@ -34,7 +34,8 @@ export interface GlanceFacts {
   // Mean of the EA gauges' trailing 24 h totals, mm. Null with no gauges.
   rain24hMm: number | null;
   gaugeCount: number;
-  flowBewdley: RiverFlowReading | null;
+  flowBewdley: RiverReading | null;
+  levelWorcester: RiverReading | null;
   sample: WaterQualitySample | null;
   sampleBand: SampleBand | null;
   sampleMs: number | null;
@@ -70,11 +71,31 @@ export const glanceFacts = (
         ) / 10
       : null,
     gaugeCount: gauges.length,
-    flowBewdley: rainfall?.flowBewdley ?? null,
+    flowBewdley: riverFlowOf(rainfall),
+    levelWorcester: rainfall?.levelWorcester ?? null,
     sample,
     sampleBand: sample ? bandForSample(sample) : null,
     sampleMs: sample ? sampleTimeMs(sample) : null,
   };
+};
+
+// The Bewdley flow from a rainfall response, including one saved by 2.0.0,
+// which stored `{ valueM3s, dateTime }` with no trend.
+const riverFlowOf = (
+  rainfall: RainfallResponse | null
+): RiverReading | null => {
+  const flow = rainfall?.flowBewdley as
+    (RiverReading & { valueM3s?: number }) | null | undefined;
+  if (!flow) return null;
+  if (typeof flow.value === "number") return flow;
+  return typeof flow.valueM3s === "number"
+    ? {
+        value: flow.valueM3s,
+        dateTime: flow.dateTime,
+        trend: null,
+        typicalRange: null,
+      }
+    : null;
 };
 
 export const plural = (n: number, word: string) =>

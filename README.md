@@ -10,7 +10,7 @@ Sibling project to [Paddlecheck](https://github.com/Triafon-Labs/Paddlecheck), t
 
 ## Features
 
-- **At a glance**: overflows spilling now (in Worcester and upstream), the last 24 hours' rain, the river's flow at Bewdley, the latest sample's grade, and spill hours for each of the last 7 days
+- **At a glance**: overflows spilling now (in Worcester and upstream), the last 24 hours' rain, the river level in Worcester (Low, Normal or High by the Environment Agency's typical range) and the flow upstream at Bewdley, each rising, falling or steady, the latest sample's grade, and spill hours for each of the last 7 days
 - **Sewage overflows**: every monitored outfall on the Severn from Bewdley down to Worcester, and on the Stour and Salwarpe, drawn as a river diagram, with which are spilling now, which spilled recently and which monitors are offline
 - **Rainfall**: three Environment Agency gauges upstream, the last 7 days, plus a 48-hour forecast
 - **Latest sample and sample history**: E. coli and Enterococci from the Surfers Against Sewage (SAS) volunteers at Grandstand Road, graded against the inland bathing water limits
@@ -28,7 +28,7 @@ The browser only talks to the app's own API routes. Each route fetches its sourc
 | CSO spill status             | Severn Trent Water's public storm overflow feed (ArcGIS)                                                                     | No         |
 | Outfall place names          | [Nominatim](https://nominatim.org/) (OpenStreetMap), cached for 30 days                                                      | No         |
 | Rainfall                     | [Environment Agency flood-monitoring API](https://environment.data.gov.uk/flood-monitoring/doc/rainfall), 15-minute readings | No         |
-| River flow                   | Environment Agency flood-monitoring API, Bewdley flow gauge (there's none in Worcester)                                      | No         |
+| River level and flow         | Environment Agency flood-monitoring API: Worcester (Barbourne) level, Bewdley flow (there's no flow gauge in Worcester)      | No         |
 | Rainfall forecast            | [Open-Meteo](https://open-meteo.com/), one point for Worcester                                                               | No         |
 | Rain and flow before samples | [Environment Agency Hydrology API](https://environment.data.gov.uk/hydrology/doc/reference), rain gauges and Bewdley flow    | No         |
 | Water samples                | SAS's Water Quality Surveys CSV export, uploaded by hand each week (SAS has no API)                                          | No         |
