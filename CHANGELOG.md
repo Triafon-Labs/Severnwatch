@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.1.1](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v2.1.0...severnwatch-v2.1.1) (2026-11-29)
+
+### Bug Fixes
+
+* trim the At a Glance wording to what a glance needs ([#24](https://github.com/Triafon-Labs/Severnwatch/issues/24)) ([b144cdb](https://github.com/Triafon-Labs/Severnwatch/commit/b144cdb22458762ea53a68767172b66c8df739e9))
+
 ## [2.1.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v2.0.0...severnwatch-v2.1.0) (2026-11-29)
 
 ### Features
