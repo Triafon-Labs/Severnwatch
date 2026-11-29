@@ -1,16 +1,26 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Box,
+  Button,
+  Collapse,
   Dialog,
   DialogContent,
   DialogTitle,
   IconButton,
   Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   Typography,
 } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
+import ExpandLessIcon from "@mui/icons-material/ExpandLess";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { SpillEvent } from "@/types";
 import {
   formatSpillTotal,
@@ -22,10 +32,11 @@ import {
 import { formatDuration } from "@/lib/format";
 import { formatLondonDate, getLondonHHMM, londonDayKey } from "@/lib/time";
 import { ON_STATUS_COLORS, STATUS_COLORS } from "@/lib/statusColors";
+import { collapseMotion } from "@/lib/m3-palette";
 
 // One overflow's recorded spills: a calendar of the days it spilled, shaded
-// by how long, and every spill listed underneath. Opened from the history
-// line on its row (CsoOutfallRow).
+// by how long, and every spill in a table underneath, collapsed until asked
+// for. Opened from the history line on its row (CsoOutfallRow).
 
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -164,18 +175,22 @@ const MonthGrid: React.FC<{
   );
 };
 
-// "Tue 18 Nov · 02:15–09:40", or across midnight "Mon 17 Nov 22:00 – Tue
-// 18 Nov 03:00".
-const formatSpan = (event: SpillEvent, now: number): string => {
+// A spill's row in the table: "Tue 18 Nov" and "02:15–09:40"; still
+// running, "from 02:15"; across midnight, "22:00–03:00" with "to Wed 19
+// Nov" under it.
+const spanParts = (
+  event: SpillEvent,
+  now: number
+): { date: string; time: string; endDate?: string } => {
   const start = Date.parse(event.start);
-  const startDate = formatLondonDate(start);
+  const date = formatLondonDate(start);
   const startTime = getLondonHHMM(new Date(start));
-  if (isStillSpilling(event, now)) return `${startDate} · from ${startTime}`;
+  if (isStillSpilling(event, now)) return { date, time: `from ${startTime}` };
   const end = spillEndMs(event, now);
-  const endTime = getLondonHHMM(new Date(end));
+  const time = `${startTime}–${getLondonHHMM(new Date(end))}`;
   return londonDayKey(start) === londonDayKey(end)
-    ? `${startDate} · ${startTime}–${endTime}`
-    : `${startDate} ${startTime} – ${formatLondonDate(end)} ${endTime}`;
+    ? { date, time }
+    : { date, time, endDate: formatLondonDate(end) };
 };
 
 const SpillHistoryDialog: React.FC<{
@@ -187,6 +202,9 @@ const SpillHistoryDialog: React.FC<{
   since: string;
   now: number;
 }> = ({ open, onClose, title, subtitle, events, since, now }) => {
+  // The list is long once an overflow has spilled a few times; the calendar
+  // answers "how often" at a glance, so the list waits to be asked for.
+  const [listOpen, setListOpen] = useState(false);
   const minutesByDay = useMemo(
     () => spillMinutesByDay(events, now),
     [events, now]
@@ -277,39 +295,101 @@ const SpillHistoryDialog: React.FC<{
           </Stack>
 
           {newestFirst.length > 0 && (
-            <Stack spacing={1}>
-              <Typography variant="subtitle2">Every spill</Typography>
-              {newestFirst.map((event) => {
-                const running = isStillSpilling(event, now);
-                const minutes = Math.round(
-                  (spillEndMs(event, now) - Date.parse(event.start)) / 60000
-                );
-                return (
-                  <Stack
-                    key={event.start}
-                    direction="row"
-                    spacing={1}
-                    sx={{
-                      justifyContent: "space-between",
-                      alignItems: "baseline",
-                    }}
+            <Box sx={{ mt: -1.5 }}>
+              <Button
+                onClick={() => setListOpen((o) => !o)}
+                endIcon={listOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                aria-expanded={listOpen}
+                aria-controls="spill-history-list"
+                size="small"
+                sx={{ ml: -1.5 }}
+              >
+                {listOpen
+                  ? "Hide Every Spill"
+                  : `Show Every Spill (${newestFirst.length})`}
+              </Button>
+              <Collapse in={listOpen} unmountOnExit {...collapseMotion}>
+                <TableContainer id="spill-history-list" sx={{ mt: 1 }}>
+                  <Table
+                    size="small"
+                    aria-label={`Every spill at ${title}`}
+                    // Narrow cells: three columns in a phone-width dialog.
+                    sx={{ "& td, & th": { px: 0.75 } }}
                   >
-                    <Typography variant="body2">
-                      {formatSpan(event, now)}
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      color={running ? "error" : "text.secondary"}
-                      sx={{ flexShrink: 0, fontWeight: running ? 500 : 400 }}
-                    >
-                      {running
-                        ? `${formatDuration(minutes)} so far`
-                        : formatDuration(minutes)}
-                    </Typography>
-                  </Stack>
-                );
-              })}
-            </Stack>
+                    <TableHead>
+                      <TableRow>
+                        {["Date", "Time", "Length"].map((heading, i) => (
+                          <TableCell
+                            key={heading}
+                            align={i === 2 ? "right" : "left"}
+                            sx={{
+                              typography: "caption",
+                              color: "text.secondary",
+                              fontWeight: 500,
+                            }}
+                          >
+                            {heading}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {newestFirst.map((event, idx) => {
+                        const running = isStillSpilling(event, now);
+                        const minutes = Math.round(
+                          (spillEndMs(event, now) - Date.parse(event.start)) /
+                            60000
+                        );
+                        const { date, time, endDate } = spanParts(event, now);
+                        return (
+                          <TableRow
+                            key={event.start}
+                            sx={{
+                              // A tonal step, not `action.hover` (a state
+                              // layer), as the threshold tables do.
+                              bgcolor:
+                                idx % 2 === 1
+                                  ? "surfaces.containerHigh"
+                                  : "transparent",
+                            }}
+                          >
+                            <TableCell sx={{ whiteSpace: "nowrap" }}>
+                              {date}
+                            </TableCell>
+                            <TableCell sx={{ whiteSpace: "nowrap" }}>
+                              {time}
+                              {endDate && (
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                  sx={{ display: "block" }}
+                                >
+                                  to {endDate}
+                                </Typography>
+                              )}
+                            </TableCell>
+                            <TableCell
+                              align="right"
+                              sx={{
+                                whiteSpace: "nowrap",
+                                ...(running && {
+                                  color: "error.main",
+                                  fontWeight: 500,
+                                }),
+                              }}
+                            >
+                              {running
+                                ? `${formatDuration(minutes)} so far`
+                                : formatDuration(minutes)}
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </Collapse>
+            </Box>
           )}
         </Stack>
       </DialogContent>
