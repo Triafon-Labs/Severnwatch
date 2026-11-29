@@ -105,7 +105,7 @@ app/
   api/
     sewage/             Severn Trent storm overflow feed, filtered to the catchment (lib/sewage.ts)
       live/             Same response with no cache – called when the cached one has expired
-    rainfall/           EA rainfall gauges + Open-Meteo forecast + Bewdley flow (lib/rainfall.ts)
+    rainfall/           EA rainfall gauges + Open-Meteo forecast + Worcester level and Bewdley flow (lib/rainfall.ts)
       live/             Same, no cache
     water-quality/      Uploaded SAS CSVs + the rain and flow before each, static; rebuilt on each upload
       upload/           POST: passcode-checked upload of one export (validates, stores, revalidates)
@@ -122,7 +122,7 @@ components/
   TopNavBar.tsx              App bar – share (text from lib/shareText.ts), settings, refresh, stale/offline banners
   SettingsModal.tsx          Bottom sheet – theme, links, conditions key, deep dive, version
   ConditionsKey.tsx          Legend for the status colours, map markers and chart bands
-  GlanceCard.tsx             "At a Glance" – spilling now, rain, upstream flow (Bewdley), latest sample, 7-day spill strip, source alerts
+  GlanceCard.tsx             "At a Glance" – spilling now, last 48h, river level and upstream flow with trends, rain, latest sample, 7-day spill strip
   DataSources.tsx            How live each source is: SourceAlerts (home, problems only) + DataSourcesList (Settings → Info)
   CsoListCard.tsx            "Sewage Overflows" – state counts above the network as a river diagram
   SpillWeekStrip.tsx         A bar a day of spill hours across the catchment (from /api/risk-history)
@@ -159,7 +159,7 @@ lib/
   spillHistory.ts       Pure: each overflow's spills from the feed, merged across sightings; counts and per-day minutes
   useSpillHistory.ts    Client hook: fetches /api/spill-history once, shared by every outfall row
   sampleConditions.ts   Server-only: EA gauge rain and Bewdley flow in the 72 h before each sample (Hydrology API)
-  riverFlow.ts          Server-only: Bewdley's latest flow, fetched with the rainfall (no flow gauge in Worcester)
+  river.ts              Server-only: Worcester level (with the EA's Low/Normal/High range) and Bewdley flow, each with a trend; fetched with the rainfall
   shareText.ts          What the share button sends – the At a Glance facts as sentences
   waterQuality.ts       Sample bands against the bathing water limits, formatting, stats
   waterQualityCsv.ts    Server-only: reads + validates the SAS CSV export(s), merges by Survey ID
@@ -208,15 +208,15 @@ public/                 Static assets – icons, favicon, sw.js (offline shell)
 
 ## Data Sources
 
-| Data                          | Source                                                                                     | Notes                                                   |
-| ----------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| CSO spill status              | Severn Trent Water Storm Overflow Activity feed (public ArcGIS FeatureServer)              | No key; filtered to the catchment corridor              |
-| Outfall place names           | Nominatim reverse geocoding                                                                | Ongoing/Recent only, capped; cached 30 days             |
-| Rainfall                      | Environment Agency real-time rainfall network (`environment.data.gov.uk/flood-monitoring`) | 15-min readings, three gauges                           |
-| Rainfall forecast             | Open-Meteo `api.open-meteo.com/v1/forecast`                                                | Single point for Worcester, not per-gauge               |
-| River flow                    | EA flood-monitoring, Bewdley flow gauge (station 2001)                                     | Latest reading, with the rainfall; none in Worcester    |
-| Rain and flow before samples  | EA Hydrology API (`environment.data.gov.uk/hydrology`), three gauges + Bewdley flow        | 15-min history; fetched at build, for the history chart |
-| Citizen science water quality | SAS CSV export, uploaded via `/upload` (Vercel Blob)                                       | No API; uploaded by hand. Static, rebuilt per upload    |
+| Data                          | Source                                                                                     | Notes                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| CSO spill status              | Severn Trent Water Storm Overflow Activity feed (public ArcGIS FeatureServer)              | No key; filtered to the catchment corridor               |
+| Outfall place names           | Nominatim reverse geocoding                                                                | Ongoing/Recent only, capped; cached 30 days              |
+| Rainfall                      | Environment Agency real-time rainfall network (`environment.data.gov.uk/flood-monitoring`) | 15-min readings, three gauges                            |
+| Rainfall forecast             | Open-Meteo `api.open-meteo.com/v1/forecast`                                                | Single point for Worcester, not per-gauge                |
+| River level and flow          | EA flood-monitoring: Worcester (Barbourne) level, station 2642; Bewdley flow, station 2001 | Latest + 2 h trend, with the rainfall; no Worcester flow |
+| Rain and flow before samples  | EA Hydrology API (`environment.data.gov.uk/hydrology`), three gauges + Bewdley flow        | 15-min history; fetched at build, for the history chart  |
+| Citizen science water quality | SAS CSV export, uploaded via `/upload` (Vercel Blob)                                       | No API; uploaded by hand. Static, rebuilt per upload     |
 
 ---
 

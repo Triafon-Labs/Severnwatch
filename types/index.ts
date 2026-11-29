@@ -60,18 +60,31 @@ export interface RainfallForecastPoint {
   valueMm: number; // forecast rainfall for this hour (mm/hr)
 }
 
-// The latest flow at an EA flow gauge.
-export interface RiverFlowReading {
-  valueM3s: number;
+// Which way a river reading has moved over the last couple of hours
+// (lib/river.ts).
+export type RiverTrend = "rising" | "falling" | "steady";
+
+// The latest reading at an EA river gauge: a level in metres or a flow in
+// m3/s, depending on the gauge.
+export interface RiverReading {
+  value: number;
   dateTime: string; // ISO, when the gauge took it
+  trend: RiverTrend | null; // null with nothing old enough to compare
+  // The EA's typical range for the gauge, which GOV.UK's river levels
+  // service calls Low / Normal / High against. Published for levels only.
+  typicalRange: { low: number; high: number } | null;
 }
 
 export interface RainfallResponse {
   gauges: RainfallGaugeData[];
   forecast: RainfallForecastPoint[];
-  // River Severn at Bewdley (lib/riverFlow.ts). Null when the gauge
-  // couldn't be read; absent from responses saved by older versions.
-  flowBewdley?: RiverFlowReading | null;
+  // River Severn flow at Bewdley, m3/s, and level at Worcester, m
+  // (lib/river.ts). Null when the gauge couldn't be read; absent from
+  // responses saved by older versions, and the flow from older versions has
+  // `valueM3s` rather than `value` (read through riverFlowOf in
+  // lib/glance.ts).
+  flowBewdley?: RiverReading | null;
+  levelWorcester?: RiverReading | null;
   asOf: string; // ISO timestamp - when this data was fetched from source
 }
 

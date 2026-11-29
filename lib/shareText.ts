@@ -1,5 +1,6 @@
 import { CsoResponse, RainfallResponse, WaterQualityResponse } from "@/types";
-import { APP_NAME, BEWDLEY_MEAN_FLOW_M3S } from "@/lib/config";
+import { APP_NAME } from "@/lib/config";
+import { BAND_LABEL, levelBand } from "@/lib/river";
 import { glanceFacts, plural } from "@/lib/glance";
 import { SAMPLE_BAND_UI, SampleBand } from "@/lib/waterQuality";
 import { formatDaysAgo, formatLondonDate, londonDaysAgo } from "@/lib/time";
@@ -51,10 +52,20 @@ export const buildShareText = (
     lines.push(`🌧️ ${facts.rain24hMm} mm of rain in the last 24 hours`);
   }
 
-  if (facts.flowBewdley) {
-    const flow = facts.flowBewdley.valueM3s;
+  const level = facts.levelWorcester;
+  if (level) {
+    const band = levelBand(level);
     lines.push(
-      `🌊 Upstream flow at Bewdley: ${Math.round(flow)} m³/s, ${flow >= BEWDLEY_MEAN_FLOW_M3S ? "above" : "below"} its average`
+      `📏 River level in Worcester: ${level.value.toFixed(2)} m` +
+        (level.trend ? `, ${level.trend}` : "") +
+        (band ? ` (${BAND_LABEL[band].toLowerCase()})` : "")
+    );
+  }
+  const flow = facts.flowBewdley;
+  if (flow) {
+    lines.push(
+      `🌊 Upstream flow at Bewdley: ${Math.round(flow.value)} m³/s` +
+        (flow.trend ? `, ${flow.trend}` : "")
     );
   }
 

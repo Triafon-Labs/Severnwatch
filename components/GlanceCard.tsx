@@ -15,12 +15,13 @@ import WavesIcon from "@mui/icons-material/Waves";
 import HistoryIcon from "@mui/icons-material/History";
 import WaterDropIcon from "@mui/icons-material/WaterDrop";
 import ScienceOutlinedIcon from "@mui/icons-material/ScienceOutlined";
-import StraightenIcon from "@mui/icons-material/Straighten";
+import HeightIcon from "@mui/icons-material/Height";
+import SpeedIcon from "@mui/icons-material/Speed";
 import CloudOffIcon from "@mui/icons-material/CloudOff";
 import { useSevernContext } from "@/lib/SevernDataContext";
 import { showSkeletonFor } from "@/lib/hooks";
 import { useNowTicking } from "@/lib/useNowTicking";
-import { BEWDLEY_MEAN_FLOW_M3S } from "@/lib/config";
+import { BAND_LABEL, levelBand } from "@/lib/river";
 import { glanceFacts, plural } from "@/lib/glance";
 import { statusChipSx } from "@/lib/csoStatus";
 import {
@@ -44,9 +45,15 @@ import SpillWeekStrip, {
 // against an official limit - the sample's band.
 
 const HOUR_MS = 60 * 60 * 1000;
-// A flow reading older than this says when it was taken. The gauge reports
+// A river reading older than this says when it was taken. The gauges report
 // every 15 minutes, but the EA publishes in batches.
-const FLOW_STALE_MS = 3 * HOUR_MS;
+const READING_STALE_MS = 3 * HOUR_MS;
+const readingTime = (iso: string, now: number): string | null => {
+  const ms = Date.parse(iso);
+  return now - ms > READING_STALE_MS
+    ? `at ${getLondonHHMM(new Date(ms))}`
+    : null;
+};
 
 const GlanceCard: React.FC = () => {
   const data = useSevernContext();
@@ -65,7 +72,7 @@ const GlanceCard: React.FC = () => {
     [cso, rainfall, waterQuality]
   );
   const flow = facts.flowBewdley;
-  const flowAt = flow ? Date.parse(flow.dateTime) : null;
+  const level = facts.levelWorcester;
 
   return (
     <Card>
@@ -82,7 +89,7 @@ const GlanceCard: React.FC = () => {
         {showSkeleton && (
           <Stack spacing={2} aria-hidden>
             <Box sx={tileGridSx}>
-              {Array.from({ length: 5 }, (_, i) => (
+              {Array.from({ length: 6 }, (_, i) => (
                 <Skeleton
                   key={i}
                   variant="rounded"
@@ -147,6 +154,39 @@ const GlanceCard: React.FC = () => {
                   detail={cso ? "Spilled, including any now" : undefined}
                 />
                 <StatTile
+                  icon={<HeightIcon />}
+                  label="River Level"
+                  value={
+                    level
+                      ? `${level.value.toFixed(2)} m${level.trend ? `, ${level.trend}` : ""}`
+                      : "No reading"
+                  }
+                  detail={[
+                    "Worcester",
+                    level &&
+                      levelBand(level) &&
+                      `${BAND_LABEL[levelBand(level)!]} (${level.typicalRange!.low.toFixed(2)}–${level.typicalRange!.high.toFixed(2)} m)`,
+                    level && readingTime(level.dateTime, now),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+                <StatTile
+                  icon={<SpeedIcon />}
+                  label="Upstream Flow"
+                  value={
+                    flow
+                      ? `${Math.round(flow.value)} m³/s${flow.trend ? `, ${flow.trend}` : ""}`
+                      : "No reading"
+                  }
+                  detail={[
+                    "At Bewdley",
+                    flow && readingTime(flow.dateTime, now),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+                <StatTile
                   icon={<WaterDropIcon />}
                   label="Rain, 24h"
                   value={
@@ -158,24 +198,6 @@ const GlanceCard: React.FC = () => {
                     facts.gaugeCount > 0
                       ? `Mean of ${facts.gaugeCount} EA gauges`
                       : undefined
-                  }
-                />
-                <StatTile
-                  icon={<StraightenIcon />}
-                  label="Upstream Flow"
-                  value={
-                    flow ? `${Math.round(flow.valueM3s)} m³/s` : "No reading"
-                  }
-                  detail={
-                    flow && flowAt !== null
-                      ? [
-                          `At Bewdley, ${flow.valueM3s >= BEWDLEY_MEAN_FLOW_M3S ? "above" : "below"} average (${BEWDLEY_MEAN_FLOW_M3S})`,
-                          now - flowAt > FLOW_STALE_MS &&
-                            `at ${getLondonHHMM(new Date(flowAt))}`,
-                        ]
-                          .filter(Boolean)
-                          .join(", ")
-                      : "At Bewdley"
                   }
                 />
                 <StatTile
