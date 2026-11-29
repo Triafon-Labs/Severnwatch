@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.2.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v2.1.1...severnwatch-v2.2.0) (2026-11-29)
+
+### Features
+
+* put Worcester above the app name in the app bar ([#25](https://github.com/Triafon-Labs/Severnwatch/issues/25)) ([f094b30](https://github.com/Triafon-Labs/Severnwatch/commit/f094b30102bb04fb56a8d12aa856ab8bd3f35ebb))
+
 ## [2.1.1](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v2.1.0...severnwatch-v2.1.1) (2026-11-29)
 
 ### Bug Fixes
