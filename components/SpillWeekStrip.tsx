@@ -88,7 +88,7 @@ const SpillWeekStrip: React.FC = () => {
         sx={{ justifyContent: "space-between", alignItems: "baseline" }}
       >
         <Typography variant="caption" color="text.secondary">
-          Spill hours, last 7 days
+          Spill hours, 7 days
         </Typography>
         <Typography variant="caption" sx={{ fontWeight: 500 }}>
           {total === 0 ? "None" : hoursText(total)}
