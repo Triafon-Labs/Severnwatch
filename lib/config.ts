@@ -380,11 +380,6 @@ export interface UsefulLink {
 }
 
 export const USEFUL_LINKS: UsefulLink[] = [
-  // The sister app, for paddling conditions on the same stretch of river.
-  {
-    name: "Paddlecheck – Worcester Canoe Club paddling conditions",
-    url: "https://paddlecheck.vercel.app",
-  },
   {
     name: "River Severn level at Worcester (Barbourne)",
     url: "https://check-for-flooding.service.gov.uk/station/2092",
