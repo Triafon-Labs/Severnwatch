@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { SpillEvent, SpillHistoryResponse } from "@/types";
 import { parseMonth } from "@/lib/riskHistory";
-import { mergeSpillEvents } from "@/lib/spillHistory";
+import { mergeSpillEvents, spillsSinceRecording } from "@/lib/spillHistory";
 import {
   historyAvailable,
   monthKey,
@@ -42,6 +42,16 @@ export async function GET() {
     }
   } catch (error) {
     console.error("Error reading spill history:", error);
+  }
+
+  if (since) {
+    const sinceMs = Date.parse(since);
+    const now = Date.now();
+    for (const [id, events] of Object.entries(outfalls)) {
+      const kept = spillsSinceRecording(events, sinceMs, now);
+      if (kept.length) outfalls[id] = kept;
+      else delete outfalls[id];
+    }
   }
 
   const body: SpillHistoryResponse = {

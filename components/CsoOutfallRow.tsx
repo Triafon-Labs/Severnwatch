@@ -18,6 +18,7 @@ import {
   SPILL_SUMMARY_MS,
   formatSpillTotal,
   spillsInWindow,
+  spillsSinceRecording,
 } from "@/lib/spillHistory";
 
 // One monitored outfall, as a labelled row under its stop on the river
@@ -133,8 +134,13 @@ const SpillHistoryLine: React.FC<{
   const [open, setOpen] = useState(false);
   if (!history?.since) return null;
 
-  const events = history.outfalls[outfall.id] ?? [];
   const sinceMs = Date.parse(history.since);
+  // Filtered here too, so a response cached before the route did it agrees.
+  const events = spillsSinceRecording(
+    history.outfalls[outfall.id] ?? [],
+    sinceMs,
+    now
+  );
   const fromMs = Math.max(sinceMs, now - SPILL_SUMMARY_MS);
   const period =
     fromMs === sinceMs
