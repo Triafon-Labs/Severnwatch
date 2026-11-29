@@ -185,7 +185,7 @@ const GlanceCard: React.FC = () => {
                           "Worcester",
                           level &&
                             levelBand(level) &&
-                            `${BAND_LABEL[levelBand(level)!]} (${level.typicalRange!.low.toFixed(2)}–${level.typicalRange!.high.toFixed(2)} m)`,
+                            BAND_LABEL[levelBand(level)!],
                           level && readingTime(level.dateTime, now),
                         ]
                           .filter(Boolean)
