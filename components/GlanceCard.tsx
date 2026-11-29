@@ -22,14 +22,9 @@ import { useSevernContext } from "@/lib/SevernDataContext";
 import { showSkeletonFor } from "@/lib/hooks";
 import { useNowTicking } from "@/lib/useNowTicking";
 import { BAND_LABEL, formatChange, levelBand } from "@/lib/river";
-import { glanceFacts, plural } from "@/lib/glance";
+import { glanceFacts } from "@/lib/glance";
 import { statusChipSx } from "@/lib/csoStatus";
-import {
-  formatDaysAgo,
-  formatLondonDate,
-  getLondonHHMM,
-  londonDaysAgo,
-} from "@/lib/time";
+import { formatDaysAgo, getLondonHHMM, londonDaysAgo } from "@/lib/time";
 import { springTransition } from "@/lib/m3-palette";
 import { SourceAlerts } from "@/components/DataSources";
 import InfoPanel from "@/components/InfoPanel";
@@ -55,19 +50,20 @@ const readingTime = (iso: string, now: number): string | null => {
     : null;
 };
 
-// A tile's detail as separate lines - the change over the trend's hours,
-// then where and how it stands - rather than one run-on line.
-const Lines: React.FC<{ lines: (string | false | null | undefined)[] }> = ({
-  lines,
-}) => (
-  <>
-    {lines.filter(Boolean).map((line) => (
-      <Box component="span" key={line as string} sx={{ display: "block" }}>
-        {line}
-      </Box>
-    ))}
-  </>
-);
+// A tile's detail as short lines of whatever parts apply, one fact each -
+// a "·"-joined line wrapped mid-way on a phone and left the dot dangling.
+const joinDetail = (parts: (string | false | null | undefined)[]) => {
+  const present = parts.filter((p): p is string => !!p);
+  return present.length ? (
+    <>
+      {present.map((part) => (
+        <Box component="span" key={part} sx={{ display: "block" }}>
+          {part}
+        </Box>
+      ))}
+    </>
+  ) : undefined;
+};
 
 const GlanceCard: React.FC = () => {
   const data = useSevernContext();
@@ -153,19 +149,16 @@ const GlanceCard: React.FC = () => {
                   }
                   detail={
                     !cso
-                      ? "Couldn't load spill data"
+                      ? "Couldn't load"
                       : facts.offlineInWorcester > 0
-                        ? `${plural(facts.offlineInWorcester, "Worcester monitor")} offline`
-                        : `Of ${facts.monitored} monitored`
+                        ? `${facts.offlineInWorcester} offline in Worcester`
+                        : undefined
                   }
                 />
                 <StatTile
                   icon={<HistoryIcon />}
                   label="Last 48h"
-                  value={
-                    cso ? plural(facts.spilled48h, "overflow") : "Unavailable"
-                  }
-                  detail={cso ? "Spilled, including any now" : undefined}
+                  value={cso ? `${facts.spilled48h} spilled` : "Unavailable"}
                 />
                 <StatTile
                   icon={<HeightIcon />}
@@ -175,24 +168,13 @@ const GlanceCard: React.FC = () => {
                       ? `${level.value.toFixed(2)} m${level.trend ? `, ${level.trend}` : ""}`
                       : "No reading"
                   }
-                  detail={
-                    <Lines
-                      lines={[
-                        level &&
-                          typeof level.change === "number" &&
-                          formatChange(level.change, "m", 2),
-                        [
-                          "Worcester",
-                          level &&
-                            levelBand(level) &&
-                            `${BAND_LABEL[levelBand(level)!]} (${level.typicalRange!.low.toFixed(2)}–${level.typicalRange!.high.toFixed(2)} m)`,
-                          level && readingTime(level.dateTime, now),
-                        ]
-                          .filter(Boolean)
-                          .join(" · "),
-                      ]}
-                    />
-                  }
+                  detail={joinDetail([
+                    level &&
+                      typeof level.change === "number" &&
+                      formatChange(level.change, "", 2),
+                    level && levelBand(level) && BAND_LABEL[levelBand(level)!],
+                    level && readingTime(level.dateTime, now),
+                  ])}
                 />
                 <StatTile
                   icon={<SpeedIcon />}
@@ -202,18 +184,13 @@ const GlanceCard: React.FC = () => {
                       ? `${Math.round(flow.value)} m³/s${flow.trend ? `, ${flow.trend}` : ""}`
                       : "No reading"
                   }
-                  detail={
-                    <Lines
-                      lines={[
-                        flow &&
-                          typeof flow.change === "number" &&
-                          formatChange(flow.change, "m³/s", 0),
-                        ["At Bewdley", flow && readingTime(flow.dateTime, now)]
-                          .filter(Boolean)
-                          .join(" · "),
-                      ]}
-                    />
-                  }
+                  detail={joinDetail([
+                    flow &&
+                      typeof flow.change === "number" &&
+                      formatChange(flow.change, "", 0),
+                    "Bewdley",
+                    flow && readingTime(flow.dateTime, now),
+                  ])}
                 />
                 <StatTile
                   icon={<WaterDropIcon />}
@@ -222,11 +199,6 @@ const GlanceCard: React.FC = () => {
                     facts.rain24hMm === null
                       ? "No readings"
                       : `${facts.rain24hMm} mm`
-                  }
-                  detail={
-                    facts.gaugeCount > 0
-                      ? `Mean of ${facts.gaugeCount} EA gauges`
-                      : undefined
                   }
                 />
                 <StatTile
@@ -243,7 +215,7 @@ const GlanceCard: React.FC = () => {
                   }
                   detail={
                     facts.sampleMs !== null
-                      ? `${formatLondonDate(facts.sampleMs)} · ${formatDaysAgo(londonDaysAgo(facts.sampleMs, now))}`
+                      ? formatDaysAgo(londonDaysAgo(facts.sampleMs, now))
                       : undefined
                   }
                 />

@@ -103,7 +103,7 @@ const trendWithChange = (
 
 // "+0.21 m in 8h", "−4 m³/s in 8h" - the change behind a trend word.
 export const formatChange = (change: number, unit: string, dp: number) =>
-  `${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(dp)} ${unit} in ${TREND_HOURS}h`;
+  `${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(dp)}${unit ? ` ${unit}` : ""} in ${TREND_HOURS}h`;
 
 // Worcester's level, with the EA's typical range for it.
 export const fetchWorcesterLevel = async (
