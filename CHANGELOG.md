@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.3.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v2.2.0...severnwatch-v2.3.0) (2026-11-29)
+
+### Features
+
+* link to Worcester's river level and split High River on a typical 3-day peak ([#26](https://github.com/Triafon-Labs/Severnwatch/issues/26)) ([436ab26](https://github.com/Triafon-Labs/Severnwatch/commit/436ab26b5812b074ef39383dc8a2bbca1f28efd2))
+
 ## [2.2.0](https://github.com/Triafon-Labs/Severnwatch/compare/severnwatch-v2.1.1...severnwatch-v2.2.0) (2026-11-29)
 
 ### Features
