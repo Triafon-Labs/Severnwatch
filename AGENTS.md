@@ -357,7 +357,7 @@ the bottom, its bacteria as a multiple of the Good limit up the side (log
 scale, the worse of the two indicators). Rain and flow are the 72 hours
 before each sample; spills are its own day and the three before. Tapping a dot shows its sample.
 Two tiles give the same answer as counts of Poor samples after a wet spell
-(or any spilling, or a river above its 62 m³/s average) and after less - or, below `MIN_POOR_TO_COMPARE` Poor
+(or any spilling, or a river above a typical 3-day peak, 40 m³/s) and after less - or, below `MIN_POOR_TO_COMPARE` Poor
 samples, a line saying there are too few to judge. The Rain view has
 every sample from the start; the Spills view places a sample once all four
 of its days were recorded. Off Vercel
