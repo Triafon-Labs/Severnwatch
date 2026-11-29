@@ -1,4 +1,4 @@
-import { RAINFALL_GAUGES } from "@/lib/config";
+import { RAINFALL_GAUGES, RIVER_FLOW_STATION } from "@/lib/config";
 import { WaterQualitySample } from "@/types";
 import { sampleTimeMs } from "@/lib/waterQuality";
 
@@ -7,10 +7,11 @@ import { sampleTimeMs } from "@/lib/waterQuality";
 //
 // - Rain: the same three EA gauges as the Rainfall card, the mean of their
 //   totals.
-// - River flow: the River Severn at Bewdley, the highest it ran. Bewdley is
-//   above every overflow the app tracks, so its flow carries what happened
-//   upstream - rain in Shropshire and Wales, the overflows the app leaves
-//   out - with the travel time already in it.
+// - River flow: the flow gauge upstream (river → flow in the location file),
+//   the highest it ran. At Worcester that's Bewdley, above every overflow
+//   the app tracks, so its flow carries what happened upstream - rain in
+//   Shropshire and Wales, the overflows the app leaves out - with the
+//   travel time already in it.
 //
 // From the EA's Hydrology service rather than the flood-monitoring feed:
 // the same stations, but with their 15-minute readings kept for years
@@ -27,9 +28,6 @@ const HYDROLOGY_URL = "https://environment.data.gov.uk/hydrology/id";
 
 // How far back from the sample the rain and flow are looked at.
 export const SAMPLE_RAIN_HOURS = 72;
-
-// The River Severn at Bewdley (the flood-monitoring and Hydrology ID).
-const FLOW_STATION = "2001";
 
 const QUARTER_HOUR_MS = 15 * 60 * 1000;
 const READINGS_EXPECTED = (SAMPLE_RAIN_HOURS * 60) / 15;
@@ -104,7 +102,7 @@ export interface SampleConditions {
 }
 
 // For each sample, by ID: the gauges' mean rain, and the highest flow at
-// Bewdley, over the SAMPLE_RAIN_HOURS before it. Never throws.
+// the flow gauge, over the SAMPLE_RAIN_HOURS before it. Never throws.
 export const loadSampleConditions = async (
   samples: WaterQualitySample[]
 ): Promise<SampleConditions> => {
@@ -114,7 +112,7 @@ export const loadSampleConditions = async (
       Promise.all(
         RAINFALL_GAUGES.map((g) => quarterHourMeasure(g.id).catch(() => null))
       ),
-      quarterHourMeasure(FLOW_STATION, "waterFlow").catch(() => null),
+      quarterHourMeasure(RIVER_FLOW_STATION, "waterFlow").catch(() => null),
     ]);
     const rainMeasures = gauges.filter((m): m is string => m !== null);
 

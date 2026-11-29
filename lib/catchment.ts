@@ -3,6 +3,7 @@ import {
   CATCHMENT_EXCLUDED_LOCALITIES,
   CATCHMENT_EXCLUDED_WATERCOURSES,
   CatchmentWaypoint,
+  RIVER_BRANCHES,
   RiverBranchId,
 } from "@/lib/config";
 
@@ -29,8 +30,7 @@ export interface NearestWaypoint {
   distanceKm: number;
 }
 
-// Is this point within the Worcester-to-Bewdley catchment corridor, and if
-// so which waypoint does it sit closest to? Non-null when it falls within
+// Is this point within the catchment corridor, and if so which waypoint does it sit closest to? Non-null when it falls within
 // radiusKm of any named waypoint (see CATCHMENT_WAYPOINTS).
 //
 // The waypoint identity - not just the distance - is what lets the river
@@ -52,15 +52,16 @@ export const nearestWaypoint = (
 ): NearestWaypoint | null => {
   if (isExcludedWatercourse(watercourse)) return null;
 
-  // Determine branch affinity if watercourse is provided
+  // Branch affinity from the receiving watercourse: the first branch whose
+  // `watercourses` (location file) the name contains - at Worcester, an
+  // outfall on the Stour goes on the Stour line even when a Severn waypoint
+  // is nearer.
   let preferredBranch: RiverBranchId | null = null;
   if (watercourse) {
     const upper = watercourse.toUpperCase();
-    if (upper.includes("STOUR")) {
-      preferredBranch = "stour";
-    } else if (upper.includes("SALWARPE")) {
-      preferredBranch = "salwarpe";
-    }
+    preferredBranch =
+      RIVER_BRANCHES.find((b) => b.watercourses.some((w) => upper.includes(w)))
+        ?.id ?? null;
   }
 
   // If a branch preference exists, check if any waypoint on that branch is within range

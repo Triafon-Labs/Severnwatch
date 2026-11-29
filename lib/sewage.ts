@@ -2,6 +2,7 @@ import { unstable_cache } from "next/cache";
 import { CsoOutfall, CsoResponse, CsoState } from "@/types";
 import {
   APP_NAME,
+  RIVER_NAME,
   SEWAGE_API_URL,
   SEWAGE_MAX_RESULTS,
   SEWAGE_MAX_NEW_QUIET_NAMES,
@@ -13,6 +14,9 @@ import { nearestWaypoint, isExcludedLocality } from "@/lib/catchment";
 import { formatWatercourse } from "@/lib/format";
 import { FetchLiveness, fetchCacheOptions } from "@/lib/fetchCache";
 
+// The National Storm Overflow Hub's fields, shared by every water company's
+// feed. South West Water's spell them in camelCase (`status`,
+// `latestEventEnd`), so they're read without regard to case (readAttributes).
 interface SewageFeatureAttributes {
   Id: string | number;
   Status: number; // 1 = discharging, 0 = not discharging, -1 = monitor offline
@@ -57,7 +61,7 @@ const reverseGeocodeUncached = async (
     `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=16&addressdetails=1`,
     {
       headers: {
-        "User-Agent": `${APP_NAME} (River Severn water quality dashboard)`,
+        "User-Agent": `${APP_NAME} (${RIVER_NAME} water quality dashboard)`,
       },
     }
   );
@@ -94,11 +98,37 @@ const reverseGeocode = (lat: number, lon: number): Promise<string | null> =>
   reverseGeocodeCached(lat, lon).catch(() => null);
 
 // The FeatureServer caps each query at maxRecordCount (2000) regardless of
-// how many `resultRecordCount` asks for, but the company-wide feed has
-// 2400+ outfalls - so a single unpaginated query silently drops whichever
-// records sort past the cap. Page through with resultOffset until the
-// server stops reporting exceededTransferLimit.
+// how many `resultRecordCount` asks for, but Severn Trent's company-wide feed
+// has 2400+ outfalls - so a single unpaginated query silently drops
+// whichever records sort past the cap. Page through with resultOffset until
+// the server stops reporting exceededTransferLimit. The offset advances by
+// what each page actually returned, so a feed with a lower cap (Anglian
+// Water's is 1000) pages correctly too.
 const PAGE_SIZE = 2000;
+
+const FIELDS: (keyof SewageFeatureAttributes)[] = [
+  "Id",
+  "Status",
+  "StatusStart",
+  "LatestEventStart",
+  "LatestEventEnd",
+  "Latitude",
+  "Longitude",
+  "ReceivingWaterCourse",
+];
+
+// One feature's attributes under the hub's own field names, whatever case
+// the company's feed spells them in. A field that's absent reads as null.
+const readAttributes = (
+  raw: Record<string, unknown>
+): SewageFeatureAttributes => {
+  const byLowerName = new Map(
+    Object.entries(raw).map(([key, value]) => [key.toLowerCase(), value])
+  );
+  return Object.fromEntries(
+    FIELDS.map((field) => [field, byLowerName.get(field.toLowerCase()) ?? null])
+  ) as unknown as SewageFeatureAttributes;
+};
 
 const fetchAllFeatures = async (
   liveness: FetchLiveness
@@ -111,9 +141,11 @@ const fetchAllFeatures = async (
     if (!response.ok)
       throw new Error(`CSO feed fetch failed: ${response.status}`);
     const page = await response.json();
-    const pageFeatures: { attributes: SewageFeatureAttributes }[] =
+    const pageFeatures: { attributes: Record<string, unknown> }[] =
       page?.features || [];
-    all.push(...pageFeatures);
+    all.push(
+      ...pageFeatures.map((f) => ({ attributes: readAttributes(f.attributes) }))
+    );
     if (!page.exceededTransferLimit || pageFeatures.length === 0) break;
     offset += pageFeatures.length;
   }

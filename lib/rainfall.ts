@@ -15,7 +15,7 @@ import {
   RainfallGauge,
 } from "@/lib/config";
 import { FetchLiveness, fetchCacheOptions } from "@/lib/fetchCache";
-import { fetchBewdleyFlow, fetchWorcesterLevel } from "@/lib/river";
+import { fetchRiverFlow, fetchRiverLevel } from "@/lib/river";
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
@@ -110,12 +110,12 @@ export const fetchRainfallForecast = async (
 export const getRainfallPayload = async (
   liveness: FetchLiveness = {}
 ): Promise<RainfallResponse> => {
-  const [gauges, flowBewdley, levelWorcester] = await Promise.all([
+  const [gauges, riverFlow, riverLevel] = await Promise.all([
     Promise.all(
       RAINFALL_GAUGES.map((gauge) => fetchGaugeData(gauge, liveness))
     ),
-    fetchBewdleyFlow(liveness),
-    fetchWorcesterLevel(liveness),
+    fetchRiverFlow(liveness),
+    fetchRiverLevel(liveness),
   ]);
 
   // Best-effort: Open-Meteo is a "nice to have" forecast layer on top of
@@ -131,8 +131,8 @@ export const getRainfallPayload = async (
   return {
     gauges,
     forecast,
-    flowBewdley,
-    levelWorcester,
+    riverFlow,
+    riverLevel,
     asOf: new Date().toISOString(),
   };
 };

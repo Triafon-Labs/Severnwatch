@@ -5,6 +5,7 @@ import RainfallCard from "@/components/RainfallCard";
 import LatestSampleCard from "@/components/LatestSampleCard";
 import SampleHistoryCard from "@/components/SampleHistoryCard";
 import RiskHistoryCard from "@/components/RiskHistoryCard";
+import { SAMPLES_ENABLED } from "@/lib/config";
 
 export default function HomePage() {
   return (
@@ -22,15 +23,18 @@ export default function HomePage() {
     // Kept fixed rather than reordered by the data (e.g. dropping a stale
     // sample down the page): cards that move around are harder to find than
     // any one order is to read. A stale sample says so on its own card.
+    //
+    // A place with no samples section in its location file has no sample
+    // cards at all, rather than three empty ones.
     <Container maxWidth="md" sx={{ px: 2 }}>
       <Stack spacing={2}>
         <GlanceCard />
-        <LatestSampleCard />
+        {SAMPLES_ENABLED && <LatestSampleCard />}
         <CsoListCard />
         <RainfallCard />
-        <SampleHistoryCard />
+        {SAMPLES_ENABLED && <SampleHistoryCard />}
         {/* Hidden only if no sample has rain, flow or spills against it. */}
-        <RiskHistoryCard />
+        {SAMPLES_ENABLED && <RiskHistoryCard />}
       </Stack>
     </Container>
   );

@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=../location.schema.json
+#
+# A starting point for a new river: the fewest settings that make a working
+# app. Don't edit this file for your own: copy it to
+# locations/<your-place>.yaml, put LOCATION=<your-place> in .env.local, then
+# work through every line marked CHANGE. Run `npm run dev` as you go: if
+# anything is wrong it tells you which setting. ("Using It Elsewhere" in
+# README.md has the steps, and how to find each ID.)
+#
+# `npm run dev` uses this file when LOCATION isn't set; `npm run build` never
+# does – it stops until LOCATION is set.
+#
+# The placeholder values are a cut-down Worcester, so the app runs before
+# you've changed anything: one river with no tributaries, three waypoints,
+# one rain gauge and no water samples. locations/worcester.yaml shows every
+# setting – tributaries, exclusions, site names, samples – with the reasons
+# behind each value.
+#
+# YAML basics: indent with spaces (two per level), never tabs; # starts a
+# comment; quote IDs made only of digits ("2642").
+
+place:
+  name: Worcester # CHANGE – the town or stretch the app is about
+  river: River Severn # CHANGE
+  # CHANGE – roughly the middle of your stretch (right-click it in Google
+  # Maps to copy these). Used for the rainfall forecast.
+  latitude: 52.2
+  longitude: -2.2
+
+overflows:
+  # CHANGE – your water company's storm overflow feed. README.md, "Spill
+  # feed", lists them; they all share one format.
+  feed: https://services1.arcgis.com/NO7lTIlnxRMMG9Gw/arcgis/rest/services/Severn_Trent_Water_Storm_Overflow_Activity/FeatureServer/0/query
+  company: Severn Trent Water # CHANGE
+
+  # The main river. Tributaries are further branches with joinsAt (see
+  # locations/worcester.yaml).
+  branches:
+    - id: main
+      label: River Severn # CHANGE
+
+  # CHANGE – places along the river, furthest upstream first. An outfall
+  # within radiusKm of one is shown, grouped under the nearest. Overlap the
+  # circles along the river's course, or the gaps between them are silently
+  # left out. reach: true marks the stretch the app is about; the rest
+  # counts as upstream. README.md, "Waypoints", explains choosing them.
+  waypoints:
+    - name: Ombersley
+      latitude: 52.25
+      longitude: -2.238
+      radiusKm: 4
+      branch: main
+    - name: Barbourne
+      latitude: 52.213
+      longitude: -2.235
+      radiusKm: 3
+      branch: main
+      reach: true
+    - name: Diglis
+      latitude: 52.178
+      longitude: -2.222
+      radiusKm: 3
+      branch: main
+      reach: true
+
+rain:
+  # CHANGE – one to three Environment Agency rain gauges upstream of you, by
+  # station reference, with a label of your own (README.md, "Rain gauges").
+  gauges:
+    - id: "1773"
+      label: Worcester
+
+river:
+  # CHANGE – a level gauge in your stretch, and a flow gauge upstream of it,
+  # by Environment Agency station ID (README.md, "River gauges").
+  level:
+    stationId: "2642"
+  flow:
+    stationId: "2001"
+    place: Bewdley # CHANGE – where the flow gauge is
+    # CHANGE – a typical 3-day peak at that gauge, m³/s (README.md explains
+    # working it out). The Rain vs Water Quality chart splits samples on it.
+    typicalPeakM3s: 40
+
+# Water samples are off: add a samples section (see locations/worcester.yaml)
+# once a Surfers Against Sewage group tests on your stretch.

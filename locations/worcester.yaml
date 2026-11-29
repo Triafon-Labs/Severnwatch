@@ -1,0 +1,304 @@
+# yaml-language-server: $schema=../location.schema.json
+#
+# The River Severn at Worcester – used when LOCATION=worcester (set on the
+# live site's Vercel project). Setting up another river? Don't edit this
+# file: copy locations/example.yaml to a file of your own (see "Using It
+# Elsewhere" in README.md). This one uses nearly every setting, and its
+# comments explain why each value is what it is, so it's worth reading
+# alongside your own.
+#
+# A few YAML basics:
+#   - Indentation matters: use spaces (two per level), never tabs.
+#   - Anything after a # is a comment.
+#   - Text normally needs no quotes. Quote it if it contains ": " or " #", or
+#     starts with a symbol such as * & ! [ { > | % @ or a quote mark.
+#   - Quote IDs made only of digits ("2642") so they stay text.
+#
+# Settings marked (optional) can be left out; the comment says what happens
+# then. If something here is wrong, `npm run dev` and `npm run build` stop
+# with a message naming the setting.
+
+# (optional) The app's identity. Left out, it's "Severnwatch", described as
+# "<river> water quality and rainfall conditions at <place>", with the
+# standard disclaimer at the foot of Settings → Info. Changing the name
+# renames the app on phones that already have it installed.
+# app:
+#   name: Severnwatch
+#   description: River Severn water quality and rainfall conditions at Worcester
+#   disclaimer: Severnwatch is an unofficial guide. ...
+
+place:
+  # Shown over the app's name in the top bar, and wherever the page says
+  # "in Worcester" – spills in the reach, the river level, the share text.
+  name: Worcester
+  river: River Severn
+  # The rainfall forecast's point (Open-Meteo).
+  latitude: 52.2
+  longitude: -2.2
+
+overflows:
+  # Severn Trent's near-real-time storm overflow feed, part of Water UK's
+  # National Storm Overflow Hub: a public ArcGIS FeatureServer, no key.
+  feed: https://services1.arcgis.com/NO7lTIlnxRMMG9Gw/arcgis/rest/services/Severn_Trent_Water_Storm_Overflow_Activity/FeatureServer/0/query
+  # Credited in Settings → Info (the feed is CC BY 4.0) and named in Data
+  # Sources.
+  company: Severn Trent Water
+
+  # (optional – 48) How long a spill stays Recent after it stops: a plain 48
+  # hours, wherever the overflow is. It used to be 48 h on top of an
+  # estimated travel time to Worcester, which kept an upstream spill Recent
+  # for three days or more; the app now shows what was measured, and a
+  # travel time isn't.
+  #
+  # 48 h because SAS's own Safer Seas alerts flag an overflow for 48 h after
+  # it stops, and the field evidence doesn't support anything shorter: on the
+  # Seine, E. coli 13-14 h below a CSO had only fallen by about two thirds
+  # from a peak two orders of magnitude over baseline, which still leaves it
+  # many times the dry-weather level a day later. Bacteria settled into the
+  # bed also re-suspend for longer than that.
+  recentHours: 48
+
+  # The river network the schematic draws: the Severn trunk, plus the
+  # tributaries that join it inside the corridor. joinsAt names the trunk
+  # waypoint a tributary flows into, which is where its line merges on the
+  # diagram. watercourses puts an outfall whose receiving watercourse
+  # contains that text on the branch, ahead of a nearer waypoint on another
+  # one.
+  branches:
+    - id: severn
+      label: River Severn
+    - id: stour
+      label: River Stour
+      joinsAt: Stourport-on-Severn
+      watercourses: [STOUR]
+    - id: salwarpe
+      label: River Salwarpe
+      joinsAt: Ombersley/Hawford
+      watercourses: [SALWARPE]
+
+  # The catchment corridor relevant to the Worcester reach: outfalls whose
+  # spills could plausibly affect water quality there in a meaningful
+  # timeframe, without diluting the signal with distant or marginal
+  # catchments. Each waypoint is a named place along the Severn (and lower
+  # Stour/Salwarpe) between Bewdley and Diglis, the downstream end of the
+  # reach; an outfall is in scope if it falls within radiusKm of any
+  # waypoint, and is grouped under the nearest one.
+  #
+  # Radii are sized so consecutive circles overlap along the river itself – a
+  # stretch that falls outside every circle is dropped silently, which is how
+  # the Shrawley/Astley reach went missing until the corridor was checked
+  # against the river's actual course rather than waypoint to waypoint.
+  # Anything past Bewdley is too diluted and too slow to be a useful signal
+  # here: it is already 18.6 km of river above the reach, better than a day's
+  # travel for the water itself, and accreting tributary flow dilutes it the
+  # whole way down.
+  #
+  # Listed by branch, furthest upstream first – the order the schematic draws
+  # them in. label is the short form for the schematic (optional – the name).
+  # reach: true marks the paddled reach, between Bevere and Diglis weirs;
+  # everything upstream of it drains past it.
+  waypoints:
+    # --- River Severn (trunk), upstream to downstream ---
+    - name: Bewdley
+      latitude: 52.375
+      longitude: -2.313
+      radiusKm: 5
+      branch: severn
+    - name: Stourport-on-Severn
+      latitude: 52.348
+      longitude: -2.281
+      radiusKm: 5
+      branch: severn
+    # Covers the Astley Burf -> Shrawley -> Holt Fleet reach, which sat
+    # outside every other circle: Stourport and Ombersley are 11.6 km apart
+    # but carry 5 km radii, leaving ~1.8 km of river uncovered. Spills there
+    # flow past Holt Fleet and down to Worcester like any other, so dropping
+    # them was an artefact of placing circles on settlements rather than on
+    # the river.
+    - name: Shrawley/Astley
+      label: Shrawley & Astley
+      latitude: 52.288
+      longitude: -2.262
+      radiusKm: 5
+      branch: severn
+    - name: Ombersley/Hawford
+      label: Ombersley & Hawford
+      latitude: 52.25
+      longitude: -2.238
+      radiusKm: 4
+      branch: severn
+    # Top of the paddled reach.
+    - name: Bevere
+      latitude: 52.224
+      longitude: -2.235
+      radiusKm: 2
+      branch: severn
+      reach: true
+    - name: Worcester (Barbourne/Claines)
+      label: Barbourne & Claines
+      latitude: 52.213
+      longitude: -2.235
+      radiusKm: 3
+      branch: severn
+      reach: true
+    - name: Worcester (Henwick/Bromwich Road)
+      label: Henwick & Bromwich Road
+      latitude: 52.192
+      longitude: -2.234
+      radiusKm: 5
+      branch: severn
+      reach: true
+    # The downstream end of the reach. Deliberately tighter than the 5 km the
+    # rest carry: everything upstream of a stop drains past it, so a wide
+    # circle on the last one would pull in Kempsey and beyond – outfalls
+    # whose spills flow away from Worcester rather than towards it.
+    - name: Diglis
+      latitude: 52.178
+      longitude: -2.222
+      radiusKm: 3
+      branch: severn
+      reach: true
+
+    # --- River Stour, joining the Severn at Stourport ---
+    - name: Kidderminster (Stour)
+      label: Kidderminster
+      latitude: 52.389
+      longitude: -2.249
+      radiusKm: 6
+      branch: stour
+    - name: Hartlebury/Wilden
+      label: Hartlebury & Wilden
+      latitude: 52.335
+      longitude: -2.229
+      radiusKm: 5
+      branch: stour
+
+    # --- River Salwarpe, joining the Severn at Hawford ---
+    # The Salwarpe above Droitwich, and Hen Brook which joins it there. These
+    # sat outside the Droitwich circle although they are nearer the reach by
+    # river than Bewdley, on a far smaller river. The radius is kept tight so
+    # it stops short of Bromsgrove (see exclude → localities).
+    - name: Wychbold/Stoke Prior
+      label: Wychbold & Stoke Prior
+      latitude: 52.293
+      longitude: -2.118
+      radiusKm: 2.5
+      branch: salwarpe
+    - name: Droitwich/Salwarpe (Hawford)
+      label: Droitwich & Salwarpe
+      latitude: 52.238
+      longitude: -2.198
+      radiusKm: 5
+      branch: salwarpe
+
+  # (optional) Outfalls left out even though they fall inside a circle.
+  exclude:
+    # Receiving watercourses (matched as text, any case) that drain away from
+    # or outside the corridor: Bow Brook drains south to the Avon, and Crowle
+    # Brook into it; the Teme joins below Worcester, and Laughern Brook into
+    # it; Duck Brook and Careys Brook join the Severn below Diglis weir;
+    # Stoulton, Madresfield, Whiteacres and Cradley brooks drain elsewhere.
+    # The ones near Worcester matter most: inside a reach circle, a spill on
+    # them would read as discharging in Worcester.
+    watercourses:
+      - BOW BROOK
+      - CROWLE BROOK
+      - TEME
+      - LAUGHERN
+      - DUCK BROOK
+      - CAREYS BROOK
+      - STOULTON
+      - MADRESFIELD
+      - WHITEACRES
+      - CRADLEY
+    # Place names (matched against the outfall's looked-up name) left out as
+    # too marginal a signal for the reach – small or unmonitored catchments,
+    # or too far up a tributary.
+    localities:
+      - bromsgrove
+    # Individual outfalls by the feed's ID, for ones inside a circle and on a
+    # watercourse that's kept but that still can't reach the reach. SVT02635
+    # (Navigation Road, Diglis) discharges to the Severn about 70 m below
+    # Diglis weir, so its water leaves Worcester rather than passing through
+    # it – the Diglis circle is centred below the weir and would otherwise
+    # count it as spilling in the reach.
+    outfallIds:
+      - SVT02635
+
+  # (optional) Names for outfalls where the looked-up street name differs
+  # from the water company's own site name. Every other outfall is named by
+  # reverse-geocoding its position (Nominatim).
+  siteNames:
+    SVT02722: Vale Road, Stourport-on-Severn
+    SVT02633: Vale Road, Stourport-on-Severn
+
+rain:
+  # Environment Agency tipping-bucket rain gauges, by station reference (one
+  # to three). The EA publishes rainfall stations without place names, so
+  # the labels are ours, from reverse-geocoding each station. Chosen to span
+  # the catchment just north of Worcester up to Bewdley, matching the
+  # overflow corridor above so the two line up on the page.
+  gauges:
+    - id: "1773"
+      label: Worcester/Droitwich
+    - id: "1413"
+      label: Hartlebury/Stourport
+    - id: "1548"
+      label: Bewdley
+
+river:
+  # The level in the reach itself: Worcester (Barbourne), EA station 2642.
+  # Its station record carries the EA's typical range, which is what GOV.UK's
+  # "Check river levels" calls Low / Normal / High against – so the band is
+  # the EA's, not ours.
+  level:
+    stationId: "2642"
+    # (optional – place → name) Where the level is read, as the page says it.
+    place: Worcester
+    # (optional – 0.1) The change in 8 hours, in metres, that still counts as
+    # steady. 5 cm here, where Paddlecheck uses 10: the Severn at Worcester
+    # is held up by Diglis weir and moves slowly – a 24 cm rise over a day
+    # only crossed 10 cm in 8 hours halfway through.
+    steadyWithinM: 0.05
+  # The flow upstream: Bewdley, EA station 2001, ~25 km above the reach.
+  # There is no flow gauge in Worcester (Barbourne and Diglis measure level
+  # only), and Bewdley carries everything coming down the Severn without the
+  # Teme, which joins below the reach. Bewdley is also above every overflow
+  # the app tracks, so its flow carries what happened further up – rain in
+  # Shropshire and Wales, the overflows left out – with the travel time
+  # already in it.
+  flow:
+    stationId: "2001"
+    place: Bewdley
+    # The highest flow in a typical 3 days, m³/s: the median of the 3-day
+    # peak of daily mean flows, 2006-2026 (EA Hydrology). The Rain vs Water
+    # Quality chart's River view splits samples on it, since it plots each
+    # sample's 72-hour peak. It used to split on the long-term mean, 62
+    # m³/s, but floods drag the mean far above a typical day (35) – only
+    # about a third of 3-day spells ever passed it.
+    typicalPeakM3s: 40
+
+# (optional) Surfers Against Sewage citizen science samples, uploaded at
+# /upload each week (data/water-quality/README.md). Leave this section out
+# and the sample cards, the Latest Sample tile and the upload link aren't
+# shown at all.
+samples:
+  # The one site the cards follow, exactly as SAS's export names it. An
+  # export that also covers other sites is filtered down to this name.
+  siteName: Grandstand Road
+  # (optional – 14) Past this many days, the sample card says plainly that
+  # testing has gone quiet.
+  staleDays: 14
+
+# (optional) Settings → Info → Useful Links, in this order.
+usefulLinks:
+  - name: River Severn level at Worcester (Barbourne)
+    url: https://check-for-flooding.service.gov.uk/station/2092
+  - name: Severn Trent Storm Overflow Map
+    url: https://www.stwater.co.uk/in-my-area/storm-overflow-map/
+  # SAS's map is linked rather than embedded: the embed was UK-wide, heavy,
+  # and loaded SAS's own analytics into the page.
+  - name: Surfers Against Sewage Water Quality Map
+    url: https://app.cartographer.io/embed/map?map=SasWaterQuality&workspace=sas&project=wq
+  - name: Environment Agency Rainfall Data
+    url: https://environment.data.gov.uk/flood-monitoring/doc/rainfall

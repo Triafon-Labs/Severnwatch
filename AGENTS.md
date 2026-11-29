@@ -31,7 +31,9 @@ name the volunteers.
 Sibling project to [Paddlecheck](https://github.com/Triafon-Labs/Paddlecheck) (the
 Worcester Canoe Club kayaking conditions app). The two share a tech stack, a
 design system, and a release pipeline, but are separate apps with separate
-scopes. **Location hardcoded to:** Worcester, UK (lat 52.2, lon -2.2).
+scopes. **One location per deployment,** chosen by the `LOCATION` environment
+variable from `locations/*.yaml` (see Location settings below). The live site
+is `LOCATION=worcester`: Worcester, UK (lat 52.2, lon -2.2).
 
 ---
 
@@ -52,10 +54,68 @@ scopes. **Location hardcoded to:** Worcester, UK (lat 52.2, lon -2.2).
 | CI            | GitHub Actions (lint + build on PR, opt-in uptime + health ping)               |
 | Releases      | commit-and-tag-version (auto version bump + changelog + tag on merge to main)  |
 
-No environment variables are required for local development. In production,
+`npm run dev` needs no environment variables (it falls back to
+`locations/example.yaml`); `npm run build` needs `LOCATION`. In production,
 `/upload` needs a connected Vercel Blob store (`BLOB_READ_WRITE_TOKEN`, set by
 Vercel) and `UPLOAD_PASSCODE`; without them uploads are refused and the sample
 cards are empty. The risk history (below) needs only the Blob store.
+
+---
+
+## Location settings (`locations/*.yaml`)
+
+Everything about the place the app covers – app name, place and river names,
+the water company's spill feed, the branches and waypoints that decide which
+outfalls count, exclusions, site names, rain gauges, the level and flow
+gauges, the SAS sampling site and the useful links – lives in one file in
+`locations/`, the same arrangement as Paddlecheck's settings files. The `LOCATION`
+environment variable picks it (`LOCATION=worcester` → `locations/worcester.yaml`),
+read by `next.config.ts` when `next dev` or `next build` starts – from the
+shell, `.env.local`, or the host's settings. Unset, `next dev` uses
+`locations/example.yaml` and prints a notice once, but `next build` throws: a
+site built from the example would show a real-looking spill list for a
+corridor nobody chose. Don't add a build-time fallback. A `LOCATION` with no
+matching file throws in both. `next start` ignores it. Forks add their own
+`locations/<place>.yaml` rather than editing `worcester.yaml` or
+`example.yaml`, so syncing never conflicts on settings.
+
+`next.config.ts` aliases `@location-config` to the chosen file
+(`turbopack.resolveAlias`) and `yaml-loader` imports it as a module;
+`lib/locationConfig.ts` checks it and throws one error listing every problem,
+labelled with the file's path (`NEXT_PUBLIC_LOCATION_FILE`); `lib/config.ts`
+re-exports it under the constant names the code uses (`LOCATION_NAME`,
+`RIVER_NAME`, `CATCHMENT_WAYPOINTS`, `RIVER_FLOW_PLACE`, `SAMPLES_ENABLED`, …).
+**Never hard-code a place-specific value in code or UI copy** – no "Worcester",
+"Bewdley", "Severn Trent" or station ID in a component. Add a setting to the
+location files, `lib/locationConfig.ts` and `location.schema.json` (editor
+hints) together, with defaults for optional settings in `DEFAULTS`. CI builds
+every file in `locations/`.
+
+Things the file decides that the code relies on:
+
+- **Waypoint order is river order.** `downstreamOrder` is a waypoint's index
+  among its branch's waypoints in the file, so the file must list each branch
+  upstream first.
+- **One trunk.** Exactly one branch has no `joinsAt`; a tributary's `joinsAt`
+  names a trunk waypoint. Tributaries of tributaries aren't supported
+  (`lib/riverSchematic.ts` has two lanes).
+- **The reach** is the trunk waypoints with `reach: true`; At a Glance's "in
+  <place>" counts and the schematic's "Your reach" band come from them.
+- **Branch affinity** comes from each branch's `watercourses`
+  (`lib/catchment.ts`), not from names in code.
+- **One to three rain gauges** – `SERIES_COLORS` has three.
+- **`samples` is optional.** Without it `SAMPLES_ENABLED` is false: the
+  Latest Sample, Sample History and Rain vs Water Quality cards, the Glance
+  tile, the For Testers link, the samples row in Data Sources and the deep
+  dive's grading section aren't rendered, `/upload` is a 404 and its route
+  refuses files. `/api/water-quality` still answers, with no samples.
+
+The spill feed can be any English company's National Storm Overflow Hub feed:
+they share field names (`lib/sewage.ts` reads them case-insensitively, since
+South West Water's are camelCase) and are all CC BY 4.0. README.md lists them.
+
+`scripts/typical-peak-flow.mjs <stationId>` works out `river → flow →
+typicalPeakM3s` from the EA Hydrology service's daily mean flows.
 
 ---
 
@@ -101,11 +161,18 @@ Rules that the code depends on:
 ## Directory Structure
 
 ```
+locations/              One settings file per place, picked by LOCATION (see Location settings)
+  example.yaml          Minimal starter, used when LOCATION is unset in dev (CHANGE markers, no samples)
+  worcester.yaml        The River Severn at Worcester – nearly every setting, with the reasoning (LOCATION=worcester)
+location.schema.json    JSON Schema for the location files – editor autocomplete and checks only
+scripts/
+  typical-peak-flow.mjs Works out a flow gauge's typicalPeakM3s from EA Hydrology
+
 app/
   api/
-    sewage/             Severn Trent storm overflow feed, filtered to the catchment (lib/sewage.ts)
+    sewage/             The water company's storm overflow feed, filtered to the catchment (lib/sewage.ts)
       live/             Same response with no cache – called when the cached one has expired
-    rainfall/           EA rainfall gauges + Open-Meteo forecast + Worcester level and Bewdley flow (lib/rainfall.ts)
+    rainfall/           EA rainfall gauges + Open-Meteo forecast + the river's level and flow (lib/rainfall.ts)
       live/             Same, no cache
     water-quality/      Uploaded SAS CSVs + the rain and flow before each, static; rebuilt on each upload
       upload/           POST: passcode-checked upload of one export (validates, stores, revalidates)
@@ -148,7 +215,8 @@ components/
   ServiceWorkerRegistration.tsx  Registers public/sw.js in production
 
 lib/
-  config.ts             Catchment waypoints + river branches, gauge IDs, endpoints, links, disclaimer
+  locationConfig.ts     Reads and checks locations/<LOCATION>.yaml (plain-English errors naming the setting)
+  config.ts             The app's constants: the location's from its file (re-exported), plus endpoints, limits, links
   hooks.ts              useSevernData – all fetching, caching, offline state
   SevernDataContext.tsx React Context wrapping the hook
   csoStatus.ts          CSO state → label/colour/severity, in one place
@@ -159,7 +227,7 @@ lib/
   spillHistory.ts       Pure: each overflow's spills from the feed, merged across sightings; counts and per-day minutes
   useSpillHistory.ts    Client hook: fetches /api/spill-history once, shared by every outfall row
   sampleConditions.ts   Server-only: EA gauge rain and Bewdley flow in the 72 h before each sample (Hydrology API)
-  river.ts              Server-only: Worcester level (with the EA's Low/Normal/High range) and Bewdley flow, each with a trend; fetched with the rainfall
+  river.ts              Server-only: the reach's level (with the EA's Low/Normal/High range) and the upstream flow, each with a trend; fetched with the rainfall
   shareText.ts          What the share button sends – the At a Glance facts as sentences
   waterQuality.ts       Sample bands against the bathing water limits, formatting, stats
   waterQualityCsv.ts    Server-only: reads + validates the SAS CSV export(s), merges by Survey ID
@@ -185,6 +253,7 @@ lib/
 
 types/
   index.ts              All shared TypeScript types
+  yaml.d.ts             Lets the location file be imported as @location-config (untyped until locationConfig.ts checks it)
 
 data/
   water-quality/        README on adding samples; local uploads (gitignored)
@@ -196,17 +265,21 @@ public/                 Static assets – icons, favicon, sw.js (offline shell)
 
 ## Key Files to Understand First
 
-| File             | Why                                                                                 |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| `lib/config.ts`  | Every location constant – catchment waypoints, gauge IDs, endpoints, outbound links |
-| `lib/hooks.ts`   | Entry point for all data – fetch, cache, offline fallback, staleness, state shape   |
-| `lib/themes.ts`  | Why every component looks the way it does                                           |
-| `types/index.ts` | The full type vocabulary – read this before touching any data flow                  |
-| `app/page.tsx`   | The single page – which cards exist and in what order                               |
+| File               | Why                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `locations/*.yaml` | Every place-specific setting – waypoints, branches, gauge IDs, feed, sampling site |
+| `lib/config.ts`    | The constants the code uses, the location's re-exported from its file              |
+| `lib/hooks.ts`     | Entry point for all data – fetch, cache, offline fallback, staleness, state shape  |
+| `lib/themes.ts`    | Why every component looks the way it does                                          |
+| `types/index.ts`   | The full type vocabulary – read this before touching any data flow                 |
+| `app/page.tsx`     | The single page – which cards exist and in what order                              |
 
 ---
 
 ## Data Sources
+
+As configured for Worcester; the feed, stations and site are all set in the
+location file.
 
 | Data                          | Source                                                                                     | Notes                                                               |
 | ----------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
@@ -395,7 +468,7 @@ Canonical names live in `lib/storageKeys.ts`.
 ```bash
 npm install       # Install dependencies
 npm run dev       # Start dev server at http://localhost:3000
-npm run build     # Production build
+npm run build     # Production build (needs LOCATION, e.g. LOCATION=worcester npm run build)
 npm run lint      # ESLint check
 ```
 
@@ -418,7 +491,10 @@ major bump.
 
 ## CI Pipeline
 
-- **ci.yml** – runs `lint` then `build` on every push/PR to `main` (Node 22)
+- **ci.yml** – a `locations` job lists `locations/*.yaml`; `build` runs once per
+  file (matrix, `LOCATION` set from it) and lints in the first of them, on
+  every push/PR to `main` (Node 22). Never hard-code the list – forks rely on
+  their own file being picked up without editing this workflow
 - **auto-tag.yml** – on every push to `main` (i.e. right after a PR merges),
   runs `commit-and-tag-version` to bump `package.json`'s version, update
   `CHANGELOG.md`, commit both directly to `main`, and push a
@@ -434,7 +510,9 @@ major bump.
   conflict on every sync.
 - **keep-alive.yml** – every 15 minutes, pings the deployed site
   (`https://severnwatch.vercel.app`, hard-coded in the workflow) and asserts
-  that both API routes still return usable data. A fork skips it until it sets
+  that both API routes still return usable data (the gauge count against the
+  `EXPECTED_GAUGES` repository variable – 3 here; a fork without it only
+  checks for at least one). A fork skips it until it sets
   a `SITE_URL` repository variable pointing at its own deployment, which also
   overrides the default here. The 15-minute cadence matches both routes'
   `revalidate` window, so each ping rebuilds the caches as they expire, sparing
@@ -512,4 +590,4 @@ If Git hooks are not firing:
 - No authentication
 - No automated tests (Jest/Vitest/Playwright)
 - No environment variables required locally (uploads need two in production)
-- No multi-location support (hardcoded to Worcester)
+- No multi-location support within one deployment (one `LOCATION` per build)

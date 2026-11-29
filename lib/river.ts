@@ -1,25 +1,28 @@
 import { RiverReading, RiverTrend } from "@/types";
 import { FetchLiveness, fetchCacheOptions } from "@/lib/fetchCache";
+import {
+  RIVER_FLOW_STATION,
+  RIVER_LEVEL_STATION,
+  RIVER_LEVEL_STEADY_M,
+} from "@/lib/config";
 
-// The river itself, for the At a Glance card: the level in Worcester and the
-// flow upstream at Bewdley, each with which way it's heading. Fetched with
+// The river itself, for the At a Glance card: the level in the reach and the
+// flow upstream, each with which way it's heading. Fetched with
 // the rainfall (lib/rainfall.ts), so they share that route's cache, live
 // fallback and saved copy. Server-only, best-effort: null on any failure,
 // since a missing reading must never cost the rainfall.
 //
-// - Level: Worcester (Barbourne), EA station 2642, in the reach itself. Its
-//   station record carries the EA's typical range, which is what GOV.UK's
-//   "Check river levels" calls Low / Normal / High against - so the band is
-//   the EA's, not ours.
-// - Flow: Bewdley, EA station 2001, ~25 km upstream. There is no flow gauge
-//   in Worcester (Barbourne and Diglis measure level only), and Bewdley
-//   carries everything coming down the Severn without the Teme, which joins
-//   below the reach. The EA publishes no typical range for flow, so it gets
-//   a trend but no band.
+// Both stations come from the location file (river → level, river → flow);
+// locations/worcester.yaml explains Worcester's choice of each.
+//
+// - Level: a gauge in the reach itself. Its station record carries the EA's
+//   typical range, which is what GOV.UK's "Check river levels" calls Low /
+//   Normal / High against - so the band is the EA's, not ours.
+// - Flow: a gauge upstream, standing for everything coming down the river.
+//   The EA publishes no typical range for flow, so it gets a trend but no
+//   band.
 
 const FLOOD_MONITORING = "https://environment.data.gov.uk/flood-monitoring";
-const WORCESTER_LEVEL_STATION = "2642";
-const BEWDLEY_FLOW_STATION = "2001";
 
 const HOUR_MS = 60 * 60 * 1000;
 // The trend compares the latest reading with the one nearest this long
@@ -105,15 +108,15 @@ const trendWithChange = (
 export const formatChange = (change: number, unit: string, dp: number) =>
   `${change >= 0 ? "+" : "−"}${Math.abs(change).toFixed(dp)}${unit ? ` ${unit}` : ""} in ${TREND_HOURS}h`;
 
-// Worcester's level, with the EA's typical range for it.
-export const fetchWorcesterLevel = async (
+// The reach's level, with the EA's typical range for it.
+export const fetchRiverLevel = async (
   liveness: FetchLiveness = {}
 ): Promise<RiverReading | null> => {
   try {
     const [readings, station] = await Promise.all([
-      fetchReadings(WORCESTER_LEVEL_STATION, "level", liveness),
+      fetchReadings(RIVER_LEVEL_STATION, "level", liveness),
       fetch(
-        `${FLOOD_MONITORING}/id/stations/${WORCESTER_LEVEL_STATION}`,
+        `${FLOOD_MONITORING}/id/stations/${RIVER_LEVEL_STATION}`,
         fetchCacheOptions(liveness)
       ).then((r) => (r.ok ? r.json() : null)),
     ]);
@@ -125,11 +128,10 @@ export const fetchWorcesterLevel = async (
     return {
       value: round(latest.value, 2),
       dateTime: new Date(latest.ms).toISOString(),
-      // 5 cm in 8 hours. Paddlecheck uses 10 cm, but the Severn at
-      // Worcester is held up by Diglis weir and moves slowly: a 24 cm rise
-      // over a day only crossed 10 cm in 8 hours halfway through.
+      // river → level → steadyWithinM: 10 cm by default, as Paddlecheck;
+      // 5 cm at Worcester, where Diglis weir holds the river up.
       ...trendWithChange(
-        trendOf(readings, () => 0.05),
+        trendOf(readings, () => RIVER_LEVEL_STEADY_M),
         2
       ),
       typicalRange:
@@ -142,16 +144,12 @@ export const fetchWorcesterLevel = async (
   }
 };
 
-// Bewdley's flow. No typical range: the EA doesn't publish one for flow.
-export const fetchBewdleyFlow = async (
+// The upstream flow. No typical range: the EA doesn't publish one for flow.
+export const fetchRiverFlow = async (
   liveness: FetchLiveness = {}
 ): Promise<RiverReading | null> => {
   try {
-    const readings = await fetchReadings(
-      BEWDLEY_FLOW_STATION,
-      "flow",
-      liveness
-    );
+    const readings = await fetchReadings(RIVER_FLOW_STATION, "flow", liveness);
     const [latest] = readings;
     if (!latest || latest.value <= 0) return null;
     return {

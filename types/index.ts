@@ -81,13 +81,14 @@ export interface RiverReading {
 export interface RainfallResponse {
   gauges: RainfallGaugeData[];
   forecast: RainfallForecastPoint[];
-  // River Severn flow at Bewdley, m3/s, and level at Worcester, m
+  // The river's flow at the upstream gauge, m3/s, and level in the reach, m
   // (lib/river.ts). Null when the gauge couldn't be read; absent from
-  // responses saved by older versions, and the flow from older versions has
-  // `valueM3s` rather than `value` (read through riverFlowOf in
-  // lib/glance.ts).
-  flowBewdley?: RiverReading | null;
-  levelWorcester?: RiverReading | null;
+  // responses saved by older versions. Those saved by 2.4.0 and earlier have them
+  // as `flowBewdley` and `levelWorcester`, and the flow from 2.0.0 has
+  // `valueM3s` rather than `value` - all read through riverFlowOf and
+  // riverLevelOf in lib/glance.ts.
+  riverFlow?: RiverReading | null;
+  riverLevel?: RiverReading | null;
   asOf: string; // ISO timestamp - when this data was fetched from source
 }
 
@@ -139,7 +140,8 @@ export interface WaterQualityResponse {
   // (lib/sampleConditions.ts), by sample ID. Null where the gauges couldn't say;
   // absent from responses saved by older versions.
   rainBeforeMm?: Record<string, number | null>;
-  // The highest flow at Bewdley in the same 72 hours, m3/s. Same rules.
+  // The highest flow at the flow gauge in the same 72 hours, m3/s. Same
+  // rules.
   flowBeforeM3s?: Record<string, number | null>;
   // When the response was built. For the file-based source this is the
   // build, not the sampling, so it deliberately doesn't feed the app bar's
@@ -151,7 +153,7 @@ export interface WaterQualityResponse {
 export type UploadResponse =
   | {
       ok: true;
-      samples: number; // Grandstand Road samples in the file
+      samples: number; // the site's samples in the file
       added: number; // not in the data before
       updated: number; // already there, with a different result
       latestSampledAt: string | null;

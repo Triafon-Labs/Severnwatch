@@ -28,6 +28,7 @@ import { formatDaysAgo, getLondonHHMM, londonDaysAgo } from "@/lib/time";
 import { springTransition } from "@/lib/m3-palette";
 import { SourceAlerts } from "@/components/DataSources";
 import InfoPanel from "@/components/InfoPanel";
+import { LOCATION_NAME, RIVER_FLOW_PLACE, SAMPLES_ENABLED } from "@/lib/config";
 import StatTile, { tileGridSx } from "@/components/StatTile";
 import SampleBandChip from "@/components/SampleBandChip";
 import SpillWeekStrip, {
@@ -81,8 +82,8 @@ const GlanceCard: React.FC = () => {
     () => glanceFacts(cso, rainfall, waterQuality),
     [cso, rainfall, waterQuality]
   );
-  const flow = facts.flowBewdley;
-  const level = facts.levelWorcester;
+  const flow = facts.riverFlow;
+  const level = facts.riverLevel;
 
   return (
     <Card>
@@ -99,7 +100,7 @@ const GlanceCard: React.FC = () => {
         {showSkeleton && (
           <Stack spacing={2} aria-hidden>
             <Box sx={tileGridSx}>
-              {Array.from({ length: 6 }, (_, i) => (
+              {Array.from({ length: SAMPLES_ENABLED ? 6 : 5 }, (_, i) => (
                 <Skeleton
                   key={i}
                   variant="rounded"
@@ -122,8 +123,7 @@ const GlanceCard: React.FC = () => {
                   value={
                     !cso ? (
                       "Unavailable"
-                    ) : facts.spillingInWorcester + facts.spillingUpstream ===
-                      0 ? (
+                    ) : facts.spillingInReach + facts.spillingUpstream === 0 ? (
                       "None"
                     ) : (
                       <Box
@@ -134,10 +134,10 @@ const GlanceCard: React.FC = () => {
                           alignItems: "center",
                         }}
                       >
-                        {facts.spillingInWorcester > 0 && (
+                        {facts.spillingInReach > 0 && (
                           <Chip
                             size="small"
-                            label={`${facts.spillingInWorcester} in Worcester`}
+                            label={`${facts.spillingInReach} in ${LOCATION_NAME}`}
                             sx={statusChipSx("Ongoing")}
                           />
                         )}
@@ -150,8 +150,8 @@ const GlanceCard: React.FC = () => {
                   detail={
                     !cso
                       ? "Couldn't load"
-                      : facts.offlineInWorcester > 0
-                        ? `${facts.offlineInWorcester} offline in Worcester`
+                      : facts.offlineInReach > 0
+                        ? `${facts.offlineInReach} offline in ${LOCATION_NAME}`
                         : undefined
                   }
                 />
@@ -188,7 +188,7 @@ const GlanceCard: React.FC = () => {
                     flow &&
                       typeof flow.change === "number" &&
                       formatChange(flow.change, "", 0),
-                    "Bewdley",
+                    RIVER_FLOW_PLACE,
                     flow && readingTime(flow.dateTime, now),
                   ])}
                 />
@@ -201,24 +201,27 @@ const GlanceCard: React.FC = () => {
                       : `${facts.rain24hMm} mm`
                   }
                 />
-                <StatTile
-                  icon={<ScienceOutlinedIcon />}
-                  label="Latest Sample"
-                  value={
-                    facts.sampleBand ? (
-                      <SampleBandChip band={facts.sampleBand} />
-                    ) : facts.sample ? (
-                      "Not graded"
-                    ) : (
-                      "None yet"
-                    )
-                  }
-                  detail={
-                    facts.sampleMs !== null
-                      ? formatDaysAgo(londonDaysAgo(facts.sampleMs, now))
-                      : undefined
-                  }
-                />
+                {/* Only where the location file has a samples section. */}
+                {SAMPLES_ENABLED && (
+                  <StatTile
+                    icon={<ScienceOutlinedIcon />}
+                    label="Latest Sample"
+                    value={
+                      facts.sampleBand ? (
+                        <SampleBandChip band={facts.sampleBand} />
+                      ) : facts.sample ? (
+                        "Not graded"
+                      ) : (
+                        "None yet"
+                      )
+                    }
+                    detail={
+                      facts.sampleMs !== null
+                        ? formatDaysAgo(londonDaysAgo(facts.sampleMs, now))
+                        : undefined
+                    }
+                  />
+                )}
               </Box>
 
               {/* Spills failing outright, with no saved copy to fall back

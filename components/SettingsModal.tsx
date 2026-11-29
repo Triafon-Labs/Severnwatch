@@ -27,7 +27,15 @@ import { WaterQualityDeepDive } from "@/components/WaterQualityInfoContent";
 import { DataSourcesList } from "@/components/DataSources";
 import ConditionsKey from "@/components/ConditionsKey";
 import { useAppTheme, ThemeMode } from "@/lib/ThemeContext";
-import { APP_NAME, DISCLAIMER, USEFUL_LINKS } from "@/lib/config";
+import {
+  APP_NAME,
+  DISCLAIMER,
+  LOCATION_NAME,
+  RIVER_NAME,
+  SAMPLES_ENABLED,
+  SEWAGE_COMPANY,
+  USEFUL_LINKS,
+} from "@/lib/config";
 import { m3Duration, m3Easing, m3Spring, spring } from "@/lib/m3-palette";
 
 interface SettingsModalProps {
@@ -310,8 +318,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ open, onClose }) => {
             About {APP_NAME}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            River Severn conditions at Worcester - sewage spill status, upstream
-            rainfall, and citizen science water quality, in one place.
+            {RIVER_NAME} conditions at {LOCATION_NAME} - sewage spill status,
+            upstream rainfall
+            {SAMPLES_ENABLED ? ", and citizen science water quality" : ""}, in
+            one place.
           </Typography>
 
           <Divider sx={{ my: 2 }} />
@@ -375,7 +385,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ open, onClose }) => {
           >
             <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={{ px: 2 }}>
               <Typography variant="h6">
-                How spills &amp; classifications work
+                {SAMPLES_ENABLED
+                  ? "How spills & classifications work"
+                  : "How spills work"}
               </Typography>
             </AccordionSummary>
             <AccordionDetails sx={{ px: 2, pt: 0 }}>
@@ -410,8 +422,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ open, onClose }) => {
           {/* Required by the sources' licences, as in Paddlecheck. The
               Environment Agency's Open Government Licence asks for this exact
               statement (it's the one the EA gives for the whole real-time
-              API, rainfall included); Open-Meteo and Severn Trent's storm
-              overflow feed are CC BY 4.0, which needs a credit; Nominatim's
+              API, rainfall included); Open-Meteo and the water companies'
+              storm overflow feeds are CC BY 4.0, which needs a credit
+              (every company on the hub licenses its feed so); Nominatim's
               place names are OpenStreetMap data under the ODbL, which needs
               the "© OpenStreetMap contributors" line. SAS's samples carry no
               stated licence, so they get a plain credit. */}
@@ -425,7 +438,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ open, onClose }) => {
             <SourceLink href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">
               Open Government Licence
             </SourceLink>
-            . Storm overflow data © Severn Trent Water (
+            . Storm overflow data © {SEWAGE_COMPANY} (
             <SourceLink href="https://creativecommons.org/licenses/by/4.0/">
               CC BY 4.0
             </SourceLink>
@@ -438,40 +451,51 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ open, onClose }) => {
             <SourceLink href="https://www.openstreetmap.org/copyright">
               OpenStreetMap contributors
             </SourceLink>
-            , via Nominatim. Water quality samples from{" "}
-            <SourceLink href="https://www.sas.org.uk/">
-              Surfers Against Sewage
-            </SourceLink>
-            &apos;s citizen science programme.
+            , via Nominatim.
+            {SAMPLES_ENABLED && (
+              <>
+                {" "}
+                Water quality samples from{" "}
+                <SourceLink href="https://www.sas.org.uk/">
+                  Surfers Against Sewage
+                </SourceLink>
+                &apos;s citizen science programme.
+              </>
+            )}
           </Typography>
 
-          <Divider sx={{ my: 2 }} />
+          {/* Only where the location file has a samples section. */}
+          {SAMPLES_ENABLED && (
+            <>
+              <Divider sx={{ my: 2 }} />
 
-          {/* The way in to /upload for whoever does the weekly testing, so
-              it doesn't rest on them keeping a bookmark. At the foot of the
-              sheet so it doesn't draw a reader's eye; the passcode on the
-              page is what guards uploads, not the link being hidden. */}
-          <Typography variant="h6" gutterBottom>
-            For Testers
-          </Typography>
-          <ListItem
-            component={NextLink}
-            href="/upload"
-            onClick={onClose}
-            sx={{ pl: 0, color: "primary.main" }}
-          >
-            <Box sx={{ flexGrow: 1 }}>
-              <Typography>Upload Sample Results</Typography>
-              <Typography
-                variant="caption"
-                sx={{ display: "block", color: "text.secondary" }}
-              >
-                Add this week&apos;s SAS export. Needs the testers&apos;
-                passcode.
+              {/* The way in to /upload for whoever does the weekly testing, so
+                  it doesn't rest on them keeping a bookmark. At the foot of the
+                  sheet so it doesn't draw a reader's eye; the passcode on the
+                  page is what guards uploads, not the link being hidden. */}
+              <Typography variant="h6" gutterBottom>
+                For Testers
               </Typography>
-            </Box>
-            <ChevronRightIcon fontSize="small" />
-          </ListItem>
+              <ListItem
+                component={NextLink}
+                href="/upload"
+                onClick={onClose}
+                sx={{ pl: 0, color: "primary.main" }}
+              >
+                <Box sx={{ flexGrow: 1 }}>
+                  <Typography>Upload Sample Results</Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ display: "block", color: "text.secondary" }}
+                  >
+                    Add this week&apos;s SAS export. Needs the testers&apos;
+                    passcode.
+                  </Typography>
+                </Box>
+                <ChevronRightIcon fontSize="small" />
+              </ListItem>
+            </>
+          )}
         </Box>
       </Box>
     </Drawer>

@@ -4,7 +4,7 @@ import {
   WaterQualitySample,
   WaterQualitySite,
 } from "@/types";
-import { WATER_QUALITY_SITE_NAME } from "@/lib/config";
+import { RIVER_NAME, WATER_QUALITY_SITE_NAME } from "@/lib/config";
 import { londonWallClockToUtcMs } from "@/lib/time";
 import { listStoredExports } from "@/lib/waterQualityStore";
 
@@ -246,7 +246,7 @@ export const mergeExports = (
   return {
     site: site ?? {
       name: WATER_QUALITY_SITE_NAME,
-      river: "River Severn",
+      river: RIVER_NAME,
       gridRef: "",
     },
     samples: [...byId.values()].sort(

@@ -10,7 +10,11 @@ import {
   Typography,
 } from "@mui/material";
 import { ON_STATUS_COLORS, STATUS_COLORS } from "@/lib/statusColors";
-import { CLASSIFICATIONS_EXPLAINER_URL } from "@/lib/config";
+import {
+  CLASSIFICATIONS_EXPLAINER_URL,
+  SAMPLES_ENABLED,
+  WATER_QUALITY_SITE_NAME,
+} from "@/lib/config";
 
 // Shared between "How Limits Work" at the foot of the Sample History card and
 // the deep dive in the settings sheet's Info tab, so the two stay in sync.
@@ -125,8 +129,8 @@ export const SampleLimitsSection: React.FC = () => (
       sx={{ display: "block", mt: 1.5 }}
     >
       Official classifications cover designated bathing waters only - which
-      Grandstand Road isn&apos;t - and are worked out from several seasons of
-      samples.{" "}
+      {` ${WATER_QUALITY_SITE_NAME} `}isn&apos;t - and are worked out from
+      several seasons of samples.{" "}
       <SourceLink href={CLASSIFICATIONS_EXPLAINER_URL}>
         What the classifications mean
       </SourceLink>
@@ -157,11 +161,15 @@ export const WaterQualityDeepDive: React.FC = () => (
       monitors can false-alert on debris, and not every outfall has one.
     </Typography>
 
-    <Typography variant="subtitle2" sx={{ fontWeight: "bold", mt: 2 }}>
-      How samples are graded
-    </Typography>
-    <Box sx={{ mt: 0.5 }}>
-      <SampleLimitsSection />
-    </Box>
+    {SAMPLES_ENABLED && (
+      <>
+        <Typography variant="subtitle2" sx={{ fontWeight: "bold", mt: 2 }}>
+          How samples are graded
+        </Typography>
+        <Box sx={{ mt: 0.5 }}>
+          <SampleLimitsSection />
+        </Box>
+      </>
+    )}
   </>
 );

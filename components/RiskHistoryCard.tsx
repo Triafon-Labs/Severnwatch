@@ -1,6 +1,6 @@
 "use client";
 
-import { BEWDLEY_TYPICAL_PEAK_FLOW_M3S } from "@/lib/config";
+import { FLOW_TYPICAL_PEAK_M3S, RIVER_FLOW_PLACE } from "@/lib/config";
 import { useMemo, useState } from "react";
 import {
   Box,
@@ -114,8 +114,8 @@ interface MeasureUi {
 
 const WET_SPELL_MM = 10;
 // Above a typical 3-day peak at Bewdley, the river is running higher than
-// usual (see BEWDLEY_TYPICAL_PEAK_FLOW_M3S).
-const TYPICAL_FLOW_M3S = BEWDLEY_TYPICAL_PEAK_FLOW_M3S;
+// usual (see FLOW_TYPICAL_PEAK_M3S).
+const TYPICAL_FLOW_M3S = FLOW_TYPICAL_PEAK_M3S;
 
 const MEASURE_UI: Record<Measure, MeasureUi> = {
   rain: {
@@ -156,7 +156,7 @@ const MEASURE_UI: Record<Measure, MeasureUi> = {
     subject: "a high river makes",
     axis: "Peak flow",
     unit: " m³/s",
-    source: "River: EA flow gauge at Bewdley",
+    source: `River: EA flow gauge at ${RIVER_FLOW_PLACE}`,
     detail: (x) =>
       `River peaked at ${Math.round(x)} m³/s in the ${DAYS_BEFORE} days before`,
     minScale: 100,
@@ -192,7 +192,7 @@ interface Point {
   // Null where it isn't known, since a part-known run-up would plot as a
   // drier one.
   rain: number | null; // mm in the 72 hours before
-  flow: number | null; // highest m3/s at Bewdley in the 72 hours before
+  flow: number | null; // highest m3/s at the flow gauge in the 72 hours before
   spills: number | null; // hours of spilling, its own day and three before
 }
 

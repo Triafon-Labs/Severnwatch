@@ -57,22 +57,28 @@ jobs:
       # fail. Freshness of the underlying readings isn't observable from here.
       - name: Check upstream feeds still return usable data
         env:
-          # Keep in step with RAINFALL_GAUGES in lib/config.ts.
-          EXPECTED_GAUGES: "3"
+          # How many gauges the site's location file lists (rain → gauges).
+          # A fork sets the EXPECTED_GAUGES repository variable to its own
+          # count; unset, any number above none passes.
+          EXPECTED_GAUGES: ${{ vars.EXPECTED_GAUGES || (github.repository == 'Triafon-Labs/Severnwatch' && '3') || '' }}
         run: |
           sewage=$(curl -s --max-time 40 "${SITE_URL}/api/sewage")
           outfalls=$(echo "$sewage" | jq -r '.outfalls | length // 0')
           echo "CSO outfalls in catchment: $outfalls"
           if [ "$outfalls" -eq 0 ]; then
-            echo "::error::/api/sewage returned no outfalls - the Severn Trent feed or the catchment filter has likely changed"
+            echo "::error::/api/sewage returned no outfalls - the overflow feed or the catchment filter has likely changed"
             exit 1
           fi
 
           rainfall=$(curl -s --max-time 40 "${SITE_URL}/api/rainfall")
           gauges=$(echo "$rainfall" | jq -r '.gauges | length // 0')
-          echo "Rainfall gauges reporting: $gauges (expected $EXPECTED_GAUGES)"
-          if [ "$gauges" -ne "$EXPECTED_GAUGES" ]; then
+          echo "Rainfall gauges reporting: $gauges (expected ${EXPECTED_GAUGES:-at least 1})"
+          if [ -n "$EXPECTED_GAUGES" ] && [ "$gauges" -ne "$EXPECTED_GAUGES" ]; then
             echo "::error::/api/rainfall returned $gauges gauges, expected $EXPECTED_GAUGES"
+            exit 1
+          fi
+          if [ "$gauges" -eq 0 ]; then
+            echo "::error::/api/rainfall returned no gauges"
             exit 1
           fi
 

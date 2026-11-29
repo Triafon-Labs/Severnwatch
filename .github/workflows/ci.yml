@@ -15,8 +15,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  # Lists the location files in locations/, so every one is built below
+  # without a list to keep up to date - a fork's own file is picked up
+  # automatically, and this workflow never needs editing (or conflicts on a
+  # fork's sync). The same arrangement as Paddlecheck's settings files.
+  locations:
     runs-on: ubuntu-latest
+    outputs:
+      locations: ${{ steps.list.outputs.locations }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: list
+        run: |
+          locations=$(ls locations/*.yaml | xargs -n1 basename | sed 's/\.yaml$//' | jq -Rnc '[inputs]')
+          echo "Location files: $locations"
+          echo "locations=$locations" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: locations
+    runs-on: ubuntu-latest
+    # Build every location file, so a change that breaks one is caught here
+    # rather than on that site's next deployment.
+    strategy:
+      fail-fast: false
+      matrix:
+        location: ${{ fromJSON(needs.locations.outputs.locations) }}
+    env:
+      LOCATION: ${{ matrix.location }}
 
     steps:
       - uses: actions/checkout@v7
@@ -35,6 +60,8 @@ jobs:
       - name: Install dependencies
         uses: ./.github/actions/npm-install
       - name: Lint
+        # Once is enough: lint doesn't depend on the location.
+        if: strategy.job-index == 0
         run: npm run lint
       - name: Build
         run: npm run build
