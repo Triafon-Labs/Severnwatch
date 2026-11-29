@@ -68,7 +68,7 @@ Everything about the place the app covers – app name, place and river names,
 the water company's spill feed, the branches and waypoints that decide which
 outfalls count, exclusions, site names, rain gauges, the level and flow
 gauges, the SAS sampling site and the useful links – lives in one file in
-`locations/`, the same arrangement as Paddlecheck's `clubs/`. The `LOCATION`
+`locations/`, the same arrangement as Paddlecheck's settings files. The `LOCATION`
 environment variable picks it (`LOCATION=worcester` → `locations/worcester.yaml`),
 read by `next.config.ts` when `next dev` or `next build` starts – from the
 shell, `.env.local`, or the host's settings. Unset, `next dev` uses

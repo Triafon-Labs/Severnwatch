@@ -4,7 +4,7 @@ import rawLocation from "@location-config";
 // next.config.ts - checks it, and turns it into the shapes lib/config.ts
 // exports. A mistake stops `npm run dev` and `npm run build` with a message
 // naming the setting, rather than quietly dropping outfalls from the page.
-// The same arrangement as Paddlecheck's lib/clubConfig.ts.
+// The same arrangement as Paddlecheck's settings file loader.
 
 export interface CatchmentWaypoint {
   name: string;

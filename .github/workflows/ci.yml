@@ -18,7 +18,7 @@ jobs:
   # Lists the location files in locations/, so every one is built below
   # without a list to keep up to date - a fork's own file is picked up
   # automatically, and this workflow never needs editing (or conflicts on a
-  # fork's sync). The same arrangement as Paddlecheck's club files.
+  # fork's sync). The same arrangement as Paddlecheck's settings files.
   locations:
     runs-on: ubuntu-latest
     outputs:

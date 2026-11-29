@@ -88,7 +88,7 @@ Each week a tester downloads the SAS export and uploads it at `/upload` (also li
 
 ## Using It Elsewhere
 
-Everything about Worcester – the river, which overflows count, the gauges, the sampling site, the links – is in one settings file, `locations/worcester.yaml`. To cover another stretch of river, you write a file of your own; no code needs to change. This works the same way as [Paddlecheck's club files](https://github.com/Triafon-Labs/Paddlecheck#adapting-for-your-club).
+Everything about Worcester – the river, which overflows count, the gauges, the sampling site, the links – is in one settings file, `locations/worcester.yaml`. To cover another stretch of river, you write a file of your own; no code needs to change.
 
 ### Before you start: will it work for your river?
 

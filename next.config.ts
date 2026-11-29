@@ -8,7 +8,7 @@ import {
 
 // Which place the app covers: locations/<LOCATION>.yaml, chosen by the
 // LOCATION environment variable (see "Choosing which file the app uses" in
-// README.md). The same arrangement as Paddlecheck's CLUB.
+// README.md). The same arrangement as Paddlecheck's settings files.
 //
 // - `next build` (a deployment, or `npm run build`) requires LOCATION. A site
 //   that silently fell back to the example would show a real-looking list of
