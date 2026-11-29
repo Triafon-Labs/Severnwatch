@@ -29,7 +29,7 @@ import InfoPanel from "@/components/InfoPanel";
 import StatTile, { tileGridSx } from "@/components/StatTile";
 import dynamic from "next/dynamic";
 import { springTransition } from "@/lib/m3-palette";
-import { RAINFALL_GAUGES } from "@/lib/config";
+import { LOCATION_NAME, RAINFALL_GAUGES } from "@/lib/config";
 import { formatDataAge } from "@/lib/time";
 import { useNowTicking } from "@/lib/useNowTicking";
 
@@ -230,7 +230,7 @@ const RainfallCard: React.FC = () => {
                   icon={<UpdateIcon />}
                   label="24h Forecast"
                   value={forecast24hMm !== null ? `${forecast24hMm} mm` : "—"}
-                  detail="Worcester only"
+                  detail={`${LOCATION_NAME} only`}
                 />
               </Box>
             </Stack>

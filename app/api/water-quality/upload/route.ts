@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { UploadResponse } from "@/types";
-import { WATER_QUALITY_SITE_NAME } from "@/lib/config";
+import { SAMPLES_ENABLED, WATER_QUALITY_SITE_NAME } from "@/lib/config";
 import { loadWaterQualitySamples, parseExport } from "@/lib/waterQualityCsv";
 import { saveExport, uploadsAvailable } from "@/lib/waterQualityStore";
 
@@ -30,6 +30,11 @@ const passcodeMatches = (given: string, expected: string) => {
 };
 
 export async function POST(request: Request) {
+  // A place with no samples section in its location file has nowhere to
+  // show them.
+  if (!SAMPLES_ENABLED) {
+    return fail(404, "This site doesn't show water samples.");
+  }
   const expected = process.env.UPLOAD_PASSCODE;
   if (!expected) {
     return fail(503, "Uploads aren't set up: no passcode configured.");

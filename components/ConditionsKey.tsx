@@ -11,7 +11,7 @@ import ThunderstormIcon from "@mui/icons-material/Thunderstorm";
 import { CsoState } from "@/types";
 import { CSO_STATE_UI, CSO_STATE_ORDER } from "@/lib/csoStatus";
 import { ON_STATUS_COLORS, STATUS_COLORS } from "@/lib/statusColors";
-import { SEWAGE_RECENT_SPILL_HOURS } from "@/lib/config";
+import { LOCATION_NAME, SEWAGE_RECENT_SPILL_HOURS } from "@/lib/config";
 import { HOURLY_HEAVY_MM, HOURLY_MODERATE_MM } from "@/lib/rainfallAnalysis";
 import { SERIES_COLORS } from "@/lib/chartColors";
 import { useResolvedColorScheme } from "@/lib/ThemeContext";
@@ -226,7 +226,7 @@ const ConditionsKey: React.FC = () => {
       <KeyRow
         lead={<LineSwatch color={lineColor} dashed />}
         label="Dashed line"
-        description="Forecast rainfall for Worcester, from Open-Meteo."
+        description={`Forecast rainfall for ${LOCATION_NAME}, from Open-Meteo.`}
       />
     </>
   );

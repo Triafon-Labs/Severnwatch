@@ -7,7 +7,11 @@ import { DATA_STALE_THRESHOLD_MS, SourceKey, SevernData } from "@/lib/hooks";
 import { STATUS_COLORS } from "@/lib/statusColors";
 import { HOUR_MS, newestGaugeReadingMs } from "@/lib/rainfallAnalysis";
 import { sampleTimeMs } from "@/lib/waterQuality";
-import { WATER_QUALITY_STALE_DAYS } from "@/lib/config";
+import {
+  SAMPLES_ENABLED,
+  SEWAGE_COMPANY,
+  WATER_QUALITY_STALE_DAYS,
+} from "@/lib/config";
 import {
   formatDataAge,
   formatDaysAgo,
@@ -106,7 +110,7 @@ const describeSources = (data: SevernData, now: Date): SourceView[] => {
 
   const spills = ((): SourceView => {
     const base = { key: "cso" as const, label: "Spills" };
-    const detail = "Severn Trent feed";
+    const detail = `${SEWAGE_COMPANY} feed`;
     const common = commonState(data, "cso", !!cso);
     if (common) return { ...base, ...common, detail };
     const old = nowMs - new Date(cso!.asOf).getTime() > DATA_STALE_THRESHOLD_MS;
@@ -161,7 +165,8 @@ const describeSources = (data: SevernData, now: Date): SourceView[] => {
     };
   })();
 
-  return [spills, rain, samples];
+  // No samples row where the location file has no samples section.
+  return SAMPLES_ENABLED ? [spills, rain, samples] : [spills, rain];
 };
 
 const Dot: React.FC<{ liveness: Liveness }> = ({ liveness }) => (

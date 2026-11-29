@@ -17,7 +17,10 @@ import { showSkeletonFor } from "@/lib/hooks";
 import { COUNT_UNIT, bandForSample, sampleTimeMs } from "@/lib/waterQuality";
 import { formatDaysAgo, formatLondonDate, londonDaysAgo } from "@/lib/time";
 import { useNowTicking } from "@/lib/useNowTicking";
-import { WATER_QUALITY_STALE_DAYS } from "@/lib/config";
+import {
+  WATER_QUALITY_SITE_NAME,
+  WATER_QUALITY_STALE_DAYS,
+} from "@/lib/config";
 import { springTransition } from "@/lib/m3-palette";
 import InfoPanel from "@/components/InfoPanel";
 import { tileGridSx } from "@/components/StatTile";
@@ -62,7 +65,8 @@ const LatestSampleCard: React.FC = () => {
           color="text.secondary"
           sx={{ mt: 0.5, mb: 2 }}
         >
-          {waterQuality?.site.name ?? "Grandstand Road"} · counts {COUNT_UNIT}
+          {waterQuality?.site.name ?? WATER_QUALITY_SITE_NAME} · counts{" "}
+          {COUNT_UNIT}
         </Typography>
 
         {showSkeleton && <LatestSampleSkeleton />}

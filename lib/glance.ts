@@ -22,20 +22,20 @@ const REACH = new Set(
 
 export interface GlanceFacts {
   monitored: number;
-  // Overflows discharging now, in the paddled reach (Bevere to Diglis) and
-  // above it.
-  spillingInWorcester: number;
+  // Overflows discharging now, in the reach (the location file's waypoints
+  // marked reach: true - at Worcester, Bevere to Diglis) and above it.
+  spillingInReach: number;
   spillingUpstream: number;
   // Overflows that spilled in the last 48 hours, including any spilling
   // now - the Recent and Discharging states (SEWAGE_RECENT_SPILL_HOURS).
   spilled48h: number;
-  // Worcester monitors not reporting: a spill there couldn't be seen.
-  offlineInWorcester: number;
+  // Monitors in the reach not reporting: a spill there couldn't be seen.
+  offlineInReach: number;
   // Mean of the EA gauges' trailing 24 h totals, mm. Null with no gauges.
   rain24hMm: number | null;
   gaugeCount: number;
-  flowBewdley: RiverReading | null;
-  levelWorcester: RiverReading | null;
+  riverFlow: RiverReading | null; // the upstream flow gauge
+  riverLevel: RiverReading | null; // the level gauge in the reach
   sample: WaterQualitySample | null;
   sampleBand: SampleBand | null;
   sampleMs: number | null;
@@ -48,19 +48,19 @@ export const glanceFacts = (
 ): GlanceFacts => {
   const outfalls = cso?.outfalls ?? [];
   const ongoing = outfalls.filter((o) => o.state === "Ongoing");
-  const spillingInWorcester = ongoing.filter((o) =>
+  const spillingInReach = ongoing.filter((o) =>
     REACH.has(o.waypointName)
   ).length;
   const gauges = rainfall?.gauges ?? [];
   const sample = waterQuality?.samples.at(-1) ?? null;
   return {
     monitored: outfalls.length,
-    spillingInWorcester,
-    spillingUpstream: ongoing.length - spillingInWorcester,
+    spillingInReach,
+    spillingUpstream: ongoing.length - spillingInReach,
     spilled48h: outfalls.filter(
       (o) => o.state === "Ongoing" || o.state === "Recent"
     ).length,
-    offlineInWorcester: outfalls.filter(
+    offlineInReach: outfalls.filter(
       (o) => o.state === "Offline" && REACH.has(o.waypointName)
     ).length,
     rain24hMm: gauges.length
@@ -71,20 +71,33 @@ export const glanceFacts = (
         ) / 10
       : null,
     gaugeCount: gauges.length,
-    flowBewdley: riverFlowOf(rainfall),
-    levelWorcester: rainfall?.levelWorcester ?? null,
+    riverFlow: riverFlowOf(rainfall),
+    riverLevel: riverLevelOf(rainfall),
     sample,
     sampleBand: sample ? bandForSample(sample) : null,
     sampleMs: sample ? sampleTimeMs(sample) : null,
   };
 };
 
-// The Bewdley flow from a rainfall response, including one saved by 2.0.0,
+// Responses saved by 2.4.0 and earlier name the readings after Worcester's
+// gauges. Only a saved copy can be that old; the next fetch replaces it.
+type SavedRainfall = RainfallResponse & {
+  flowBewdley?: RiverReading | null;
+  levelWorcester?: RiverReading | null;
+};
+
+const riverLevelOf = (rainfall: RainfallResponse | null): RiverReading | null =>
+  rainfall?.riverLevel ??
+  (rainfall as SavedRainfall | null)?.levelWorcester ??
+  null;
+
+// The upstream flow from a rainfall response, including one saved by 2.0.0,
 // which stored `{ valueM3s, dateTime }` with no trend.
 const riverFlowOf = (
   rainfall: RainfallResponse | null
 ): RiverReading | null => {
-  const flow = rainfall?.flowBewdley as
+  const flow = (rainfall?.riverFlow ??
+    (rainfall as SavedRainfall | null)?.flowBewdley) as
     (RiverReading & { valueM3s?: number }) | null | undefined;
   if (!flow) return null;
   if (typeof flow.value === "number") return flow;

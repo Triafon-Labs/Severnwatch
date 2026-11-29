@@ -1,0 +1,314 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Severnwatch location settings (locations/*.yaml)",
+  "description": "Everything about a place that Severnwatch needs. Checked in full by lib/locationConfig.ts when the app builds; this schema is for editor hints.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["place", "overflows", "rain", "river"],
+  "definitions": {
+    "lat": {
+      "type": "number",
+      "description": "Latitude, decimal degrees.",
+      "minimum": 49.5,
+      "maximum": 61
+    },
+    "lon": {
+      "type": "number",
+      "description": "Longitude, decimal degrees (west is negative).",
+      "minimum": -8.5,
+      "maximum": 2
+    },
+    "textList": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "properties": {
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "(optional) The app's identity.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The app's name: top bar, browser tab, share text, installed name. Default Severnwatch."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "description": "One line for the page description and installed app. Default '<river> water quality and rainfall conditions at <place>'."
+        },
+        "disclaimer": {
+          "type": "string",
+          "minLength": 1,
+          "description": "At the foot of Settings → Info. Default: the standard Severnwatch disclaimer with the app's name."
+        }
+      }
+    },
+    "place": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "river", "latitude", "longitude"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The town or stretch the app is about – over the app's name in the top bar, and 'in <name>' on the page."
+        },
+        "river": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The river's name, e.g. River Severn."
+        },
+        "latitude": {
+          "$ref": "#/definitions/lat"
+        },
+        "longitude": {
+          "$ref": "#/definitions/lon"
+        }
+      }
+    },
+    "overflows": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["feed", "company", "branches", "waypoints"],
+      "properties": {
+        "feed": {
+          "type": "string",
+          "pattern": "^https://",
+          "description": "The water company's National Storm Overflow Hub FeatureServer query URL, ending /FeatureServer/0/query."
+        },
+        "company": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The water company, as credited (its feed is CC BY 4.0)."
+        },
+        "recentHours": {
+          "type": "number",
+          "description": "(optional) Hours a finished spill stays Recent. Default 48.",
+          "exclusiveMinimum": 0
+        },
+        "branches": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The main river (no joinsAt) and its tributaries.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Short name the waypoints refer to, e.g. severn."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Shown at the top of the branch's line, e.g. River Stour."
+              },
+              "joinsAt": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A tributary only: the name of the main-river waypoint it flows into."
+              },
+              "watercourses": {
+                "$ref": "#/definitions/textList",
+                "description": "Text in an outfall's receiving watercourse that puts it on this branch, e.g. STOUR."
+              }
+            }
+          }
+        },
+        "waypoints": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Places along each branch, furthest upstream first. Outfalls within radiusKm of one are shown.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "latitude", "longitude", "radiusKm", "branch"],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Unique name; a tributary's joinsAt refers to it."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "(optional) Short form for the river diagram. Default: the name."
+              },
+              "latitude": {
+                "$ref": "#/definitions/lat"
+              },
+              "longitude": {
+                "$ref": "#/definitions/lon"
+              },
+              "radiusKm": {
+                "type": "number",
+                "description": "Outfalls within this many km count. Overlap neighbouring circles along the river.",
+                "exclusiveMinimum": 0,
+                "maximum": 25
+              },
+              "branch": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The id of the branch it's on."
+              },
+              "reach": {
+                "type": "boolean",
+                "description": "Part of the stretch the app is about (main river only). Spills here count as 'in <place>'."
+              }
+            }
+          }
+        },
+        "exclude": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "(optional) Outfalls left out even inside a circle.",
+          "properties": {
+            "watercourses": {
+              "$ref": "#/definitions/textList",
+              "description": "Receiving watercourses (matched as text, any case) that drain away from the reach."
+            },
+            "localities": {
+              "$ref": "#/definitions/textList",
+              "description": "Place names (matched against the looked-up name, any case)."
+            },
+            "outfallIds": {
+              "$ref": "#/definitions/textList",
+              "description": "The feed's outfall IDs, e.g. SVT02635."
+            }
+          }
+        },
+        "siteNames": {
+          "type": "object",
+          "description": "(optional) Outfall ID → name, where the looked-up street name is wrong.",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "rain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["gauges"],
+      "properties": {
+        "gauges": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label"],
+            "properties": {
+              "id": {
+                "type": ["string", "integer"],
+                "description": "The EA station reference of a 15-minute tipping-bucket rain gauge. Quote it."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Your name for it – the EA's rain stations have none."
+              }
+            }
+          }
+        }
+      }
+    },
+    "river": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["level", "flow"],
+      "properties": {
+        "level": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stationId"],
+          "properties": {
+            "stationId": {
+              "type": ["string", "integer"],
+              "description": "EA flood-monitoring station ID of a level gauge in the reach (not the Check for flooding website's number)."
+            },
+            "place": {
+              "type": "string",
+              "minLength": 1,
+              "description": "(optional) Where it is, as the page says it. Default: place → name."
+            },
+            "steadyWithinM": {
+              "type": "number",
+              "description": "(optional) Change in 8 hours, metres, that still counts as steady. Default 0.1.",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "flow": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["stationId", "place", "typicalPeakM3s"],
+          "properties": {
+            "stationId": {
+              "type": ["string", "integer"],
+              "description": "EA station ID of a flow gauge upstream."
+            },
+            "place": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Where it is, e.g. Bewdley."
+            },
+            "typicalPeakM3s": {
+              "type": "number",
+              "description": "A typical 3-day peak flow there, m³/s. The Rain vs Water Quality chart splits samples on it.",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      }
+    },
+    "samples": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["siteName"],
+      "description": "(optional) Surfers Against Sewage samples. Leave out to hide the sample cards and upload page.",
+      "properties": {
+        "siteName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The site's name exactly as SAS's export has it."
+        },
+        "staleDays": {
+          "type": "number",
+          "description": "(optional) Days without a sample before the card says testing has gone quiet. Default 14.",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "usefulLinks": {
+      "type": "array",
+      "description": "(optional) Settings → Info → Useful Links.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "url"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Link text."
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://"
+          }
+        }
+      }
+    }
+  }
+}
